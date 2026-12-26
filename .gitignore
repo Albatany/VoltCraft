@@ -15,3 +15,7 @@ docs/
 .claude/
 .impeccable/
 .hallmark/
+
+AGENTS.md
+DESIGN.md
+.vercelignore
