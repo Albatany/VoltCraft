@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+.vercel/
+.env*
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+
+# Stays on the owner's computer
+public/assets/aziz.*
+code.md
+PRODUCT.md
+docs/
+.claude/
+.impeccable/
+.hallmark/

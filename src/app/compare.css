@@ -1,0 +1,57 @@
+/* Two or three parts on one sheet: drawn at the same scale on top, measured line by line below. */
+.doc.compare { display: block; max-width: 1180px; padding: 40px 32px 88px; }
+.compare .doc-head { margin-bottom: 26px; }
+[data-ask] .cmp { visibility: hidden; }
+.cmp { --label: 214px; border: 1.6px solid var(--ink); border-radius: 10px 6px 12px 7px; background: var(--sheet); }
+.cmp-stage { position: relative; height: clamp(230px, 34vw, 380px); overflow: hidden; border-radius: 8px 4px 0 0; }
+.cmp-table { position: absolute; inset: 0; } .cmp-table canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } .cmp-table[data-moving="true"] canvas { cursor: grabbing; } .cmp-table .mini { width: 100%; height: 100%; padding: 24px; }
+.cmp-tags { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s var(--ease); } .cmp-tags[data-on] { opacity: 1; }
+.cmp-tags > span { position: absolute; left: 0; top: 0; width: 0; } .cmp-tags b { position: absolute; left: 0; top: 0; transform: translateX(-50%); padding: 2px 8px; border-radius: 5px; background: var(--ink); color: var(--paper); font-size: var(--xs); font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.cmp-note { padding: 9px 20px 10px; border-block: 1.4px solid var(--ink); background: var(--rail); color: var(--ink-2); font-size: var(--sm); }
+
+/* The parts stand above their own column. */
+.cmp-heads, .cmp tr { display: grid; grid-template-columns: var(--label) repeat(var(--n), minmax(0, 1fr)); }
+.cmp-heads { padding: 14px 0 10px; }
+.cmp-tools { display: grid; align-content: center; justify-items: start; gap: 10px; padding: 0 12px 0 20px; } .cmp-tools .switch { font-size: var(--sm); }
+.cmp-part { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; padding: 0 14px; animation: cmp-in .26s var(--ease); } .cmp-part .thumb { width: 124px; max-width: 100%; margin-left: -8px; }
+@keyframes cmp-in { from { opacity: 0; transform: translateY(10px); } }
+.cmp-part > div { display: flex; gap: 2px; } .cmp-part .btn { min-height: 38px; padding-inline: 10px; font-size: var(--sm); } .cmp-part .btn.square { width: 38px; padding: 0; }
+
+.cmp table, .cmp thead, .cmp tbody { display: block; } .cmp table { width: 100%; }
+.cmp thead { position: sticky; top: var(--head); z-index: 5; border-block: 1.4px solid var(--ink); background: var(--rail); } .cmp thead th { padding: 9px 14px; font-size: var(--md); font-weight: 780; line-height: 1.25; text-align: left; overflow-wrap: anywhere; } .cmp thead td { padding: 0; }
+.cmp tbody tr { border-bottom: 1px solid var(--rule); } .cmp tbody tr:last-child { border-bottom: 0; }
+.cmp tbody th { padding: 11px 12px 11px 20px; color: var(--ink-2); font-size: var(--sm); font-weight: 600; line-height: 1.35; text-align: left; } .cmp tbody th small { display: block; margin-top: 2px; font-size: var(--xs); font-weight: 450; }
+.cmp tbody td { min-width: 0; padding: 10px 14px 11px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.cmp tbody .use td { font-weight: 500; } .cmp tbody .use th { padding-top: 13px; } .cmp tbody .use td { padding-top: 13px; }
+/* One answer for all of them runs across the whole row, so whatever is split up is a difference. */
+.cmp [data-same] td { grid-column: span var(--n); margin: 7px 14px; padding: 3px 0; border-inline: 1.4px solid var(--rule-2); color: var(--ink-2); font-weight: 500; text-align: center; }
+.cmp [data-none] { background: repeating-linear-gradient(135deg, var(--rule) 0 1px, transparent 1px 7px); background-clip: content-box; opacity: .7; }
+.bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--act); transform: scaleX(max(var(--share), .012)); transform-origin: 0 50%; transition: transform .32s var(--ease); }
+.cmp-same { grid-column: 1 / -1; color: var(--ink-2); text-align: center; }
+.cmp-open td { padding-block: 14px 16px !important; } .cmp-open a { font-size: var(--sm); }
+
+.cmp-only { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 22px 36px; padding: 20px 20px 24px; border-top: 1.4px solid var(--ink); } .cmp-only h3 { margin-bottom: 8px; font-size: var(--md); }
+.cmp-only dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px; padding: 7px 0; border-top: 1px solid var(--rule); font-size: var(--sm); line-height: 1.4; } .cmp-only dt { color: var(--ink-2); } .cmp-only dd { font-weight: 620; overflow-wrap: anywhere; }
+.cmp > footer { display: grid; gap: 3px; padding: 12px 20px 14px; border-top: 1.4px solid var(--rule-2); color: var(--ink-2); font-size: var(--xs); line-height: 1.55; }
+
+.cmp-sets { margin-top: 52px; } .cmp-sets h2 { font-size: var(--xxl); }
+.cmp-sets ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 12px; margin-top: 16px; padding: 0; list-style: none; }
+.cmp-sets a { display: grid; align-content: start; gap: 8px; height: 100%; padding: 12px 14px 14px; border: 1.6px solid var(--rule-2); border-radius: var(--edge); color: var(--ink); line-height: 1.3; text-decoration: none; transition: border-color .15s, background-color .15s; } .cmp-sets a:hover { border-color: var(--act); background: var(--tint); } .cmp-sets a[aria-current] { border-color: var(--act); }
+.cmp-sets a > span { display: flex; } .cmp-sets .thumb { width: 72px; margin-right: -6px; }
+
+/* The shelf inside its window */
+.cmp-pick { height: min(760px, calc(100dvh - 28px)); } .cmp-pick .cata { position: static; min-height: 0; height: 100%; padding: 14px 18px 18px; } .cmp-pick .good { cursor: pointer; } .cmp-pick .good:disabled { opacity: .45; cursor: default; }
+
+@media (min-width: 1280px) { .cmp-pick .goods { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 8px; padding: 0 8px 12px; } .cmp-pick .good b { font-size: var(--sm); } }
+@media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) {
+  .doc.compare { padding: 24px 14px 104px; } .cmp-stage { height: 214px; } .cmp-note { padding-inline: 14px; font-size: var(--xs); }
+  .cmp-heads { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 14px 0 8px; } .cmp-tools { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; padding: 8px 14px 2px; }
+  .cmp-part { flex-direction: column; gap: 0; padding: 0 4px; } .cmp-part .thumb { width: 104px; margin: 0; } .cmp-part > div { justify-content: center; }
+  /* The name of a row stands above its answers, so the answers get the whole width. */
+  .cmp tr { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .cmp thead td { display: none; } .cmp thead th { padding: 6px 10px; font-size: var(--xs); text-align: center; }
+  .cmp tbody th { grid-column: 1 / -1; padding: 10px 12px 0; font-size: var(--xs); text-align: center; } .cmp tbody th small { display: inline; } .cmp tbody th small::before { content: "("; } .cmp tbody th small::after { content: ")"; }
+  .cmp tbody td, .cmp tbody .use td { padding: 4px 10px 11px; font-size: var(--sm); text-align: center; } .cmp tbody .use th { padding-top: 11px; } .cmp [data-same] td { margin: 4px 14px 10px; padding: 0; } .cmp-open th { display: none; }
+  .bar { transform-origin: 50% 50%; }
+  .cmp-only { padding-inline: 14px; } .cmp > footer { padding-inline: 14px; } .cmp-sets ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .cmp-sets a { padding: 8px 10px 11px; font-size: var(--sm); } .cmp-sets .thumb { width: 52px; }
+  dialog.cmp-pick { max-width: 100%; width: 100%; max-height: 100dvh; height: 100dvh; margin: 0; border: 0; border-radius: 0; } .cmp-pick .cata { padding: 10px 12px max(10px, env(safe-area-inset-bottom)); }
+}

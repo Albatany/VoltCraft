@@ -1,0 +1,119 @@
+import { pick, range, toggle } from '../../curriculum/common';
+import type { Control } from '../../curriculum/types';
+import { L } from '../../i18n/types';
+import { chip, soic, terminal } from '../../render/parts';
+import { feet, LEG, leg as pin, level, mask, reach, smd, twoLegs, upright, type Grip } from '../forms';
+import { kind } from '../kinds';
+import { around, breakout, clamp, i2c, middle, much, onBus } from './kit';
+import type { PartDef } from './types';
+
+const sky = (init = 2): Control => ({ ...range('sky', L('Cahaya', 'Light'), -1, 5, 0.05, 'lx', init), log: true }) as Control;
+/** Raw counts of a TCS34725 under its own white LED at 50 ms and gain 4, for a few sheets of paper. */
+const PAPER: Readonly<Record<string, { name: ReturnType<typeof L>; rgb: readonly [number, number, number] }>> = {
+  red: { name: L('Merah', 'Red'), rgb: [0.82, 0.14, 0.12] }, green: { name: L('Hijau', 'Green'), rgb: [0.16, 0.6, 0.22] }, blue: { name: L('Biru', 'Blue'), rgb: [0.1, 0.24, 0.72] },
+  yellow: { name: L('Kuning', 'Yellow'), rgb: [0.88, 0.72, 0.12] }, white: { name: L('Putih', 'White'), rgb: [0.92, 0.92, 0.92] }, black: { name: L('Hitam', 'Black'), rgb: [0.05, 0.05, 0.05] },
+};
+const INK: Readonly<Record<string, string>> = { red: 'red', green: 'green', blue: 'blue', yellow: 'yellow', white: 'white', black: 'black' };
+/** An empty 5 kg load cell and the counts each gram adds: 1 mV/V, 24 bits, gain 128. */
+export const SCALE = { zero: 84000, gram: 429.5 } as const;
+/** Volts out of the current sensor for each amp, by version. */
+export const ACS: Readonly<Record<string, number>> = { 5: 0.185, 20: 0.1, 30: 0.066 };
+export const force = (newton: number) => (newton < 0.05 ? 1e7 : clamp(1e4 * newton ** -0.85, 200, 1e7));
+export const bend = (deg: number) => 1e4 + (7.5e4 * clamp(deg, 0, 90)) / 90;
+
+export const METER_PARTS: readonly PartDef[] = [
+  {
+    kind: kind('bh1750', 'meter', L('Sensor cahaya BH1750', 'BH1750 light sensor'), 'row', 'VCC GND SCL SDA ADDR', L('Mengukur terang dalam satuan lux', 'Measures brightness in lux'), L('Berbeda dari LDR, sensor ini langsung memberi angka lux yang bisa dibandingkan dengan aturan pencahayaan ruangan', 'Unlike an LDR it gives a real lux number you can hold against lighting rules for a room'), [sky(2.5)], 'bh1750 gy-302 lux cahaya light terang i2c'),
+    most: 6, build: onBus(4e4), signals: ({ bus, inputs, num }) => { bus(0x23, 2.4); inputs.lux = 10 ** num('sky', 2.5); },
+    draw: (_, s) => breakout('bh1750', s, { w: 18.5, d: 13.9, mat: mask.blue, name: 'GY-302', more: (g, t, x, y) => { g.box(x - 1.5, y - 0.9, t.z, 3, 1.8, 0.8, 'glass', { hatch: 0, w: 1 }); g.box(x - 0.6, y - 0.5, t.z + 0.8, 1.2, 1, 0.05, 'black', { hatch: 0, w: 0.6 }); chip(g, t.x + 4, y, 'y', 'c', { z: t.z }); chip(g, t.x + 14.6, y, 'y', 'r', { z: t.z }); } }),
+    wish: 'V GND SCL SDA -', world: ['sky'],
+    sample: (a) => { if (!i2c(a)) return null; const [o, v] = [a.n('meter'), a.n('lux')]; return { inc: ['#include <Wire.h>', '#include <BH1750.h>'], top: [`BH1750 ${o};`], vars: [`float ${v} = 0;`], setup: ['Wire.begin();', `${o}.begin();`], read: [`${v} = ${o}.readLightLevel();`], show: [[v, v]], on: `${v} < 50`, why: ['ruangannya gelap', 'the room is dark'] }; },
+  },
+  {
+    kind: kind('tcs', 'meter', L('Sensor warna TCS34725', 'TCS34725 colour sensor'), 'row', 'LED INT SDA SCL X1~3V3 GND VCC~VIN', L('Mengenali warna benda di depannya', 'Recognises the colour in front of it'), L('Lampu putihnya menerangi benda, lalu sensornya menghitung pantulan merah, hijau, dan biru. Pegang bendanya dekat, sekitar 1 cm.', 'Its white lamp lights the object and the sensor counts how much red, green and blue bounces back. Hold the object close, about 1 cm away.'), [pick('hue', L('Warna benda', 'Colour of the object'), Object.entries(PAPER).map(([v, q]) => [v, q.name] as const), 'red')], 'tcs34725 warna color colour rgb merah hijau biru sorting i2c'),
+    most: 6, build: (c) => { onBus(220)(c); c.R('l', c.leg('LED'), c.leg('VCC'), 1e4); },
+    signals: ({ bus, inputs, p }) => { bus(0x29, 2.8); const [r, g, b] = (PAPER[String(p.v.hue)] ?? PAPER.red).rgb, q = [r * 4200, g * 4500, b * 3500]; Object.assign(inputs, { tcr: q[0], tcg: q[1], tcb: q[2], tcc: (q[0] + q[1] + q[2]) * 1.05 }); },
+    lamp: ({ supply }) => ({ a: supply > 2.8 ? 0.9 : 0 }), looks: ['hue'],
+    draw: (v, s) => around(breakout('tcs', s, { w: 20.4, d: 20.3, mat: mask.blue, name: 'TCS34725', tall: 2, more: (g, t, x, y) => { g.box(x - 1.2, y - 1, t.z, 2.4, 2, 0.7, 'glass', { hatch: 0, w: 1 }); g.box(x + 4, y - 1.6, t.z, 3.2, 3.2, 1.2, 'white', { hatch: 0, w: 1 }); g.slab(x - 9, t.y + t.d + 3, 0, 18, 12, 0.6, 1, (INK[String(v.hue)] ?? 'red') as 'red', { hatch: 0, w: 1.1 }); }, lamps: (t) => [{ at: [t.x + 15.8, t.y + 4 + (t.d - 5.4) / 2, t.z + 1.3], r: 1.8, hex: '#fff3d1', of: '0' }] }), 0, 0, 0, 16),
+    wish: '- - SDA SCL - GND V', world: ['hue'],
+    sample: (a) => { if (!i2c(a)) return null; const [o, r, g, b, c] = [a.n('tcs'), a.n('red'), a.n('green'), a.n('blue'), a.n('clear')]; return { inc: ['#include <Wire.h>', '#include <Adafruit_TCS34725.h>'], top: [`Adafruit_TCS34725 ${o} = Adafruit_TCS34725(TCS34725_INTEGRATIONTIME_50MS, TCS34725_GAIN_4X);`], vars: [`uint16_t ${r} = 0, ${g} = 0, ${b} = 0, ${c} = 0;`], setup: [`${o}.begin();`], read: [`${o}.getRawData(&${r}, &${g}, &${b}, &${c});`], show: [[r, r], [g, g], [b, b]], on: `${r} > ${g} && ${r} > ${b}`, why: ['bendanya merah', 'the object is red'] }; },
+  },
+  {
+    kind: { ...kind('photo', 'meter', L('Fototransistor', 'Phototransistor'), 'free', 'C E', L('Transistor yang dibuka oleh cahaya', 'A transistor that light opens'), L('Makin terang, makin besar arus dari C ke E. Bereaksi jauh lebih cepat daripada LDR, jadi dipakai di remote dan penghitung putaran.', 'The brighter it gets, the more current runs from C to E. It reacts far quicker than an LDR, which is why remotes and speed counters use it.'), [sky()], 'fototransistor phototransistor cahaya light inframerah infrared'), span: 1 },
+    legged: true, build: ({ Q, I, n, inner, num }) => { const c = Math.min(0.02, 10 ** num('sky', 2) * 1e-6); Q('', n[0], inner('b'), n[1], 100); I('p', n[0], inner('b'), c / 100); },
+    age: ({ heat, watts, was }) => heat(400, watts(), 1.4, 150, 'heat', Math.abs(was())),
+    draw: (_, s) => { const x = s.span / 2; return twoLegs(s.span, 3, 9, (g) => { reach(g, s.span, x - 1.1, x + 1.1, 3); g.cyl(x, 0, 3, 2.9, 1, 'black', { w: 1.1, hatch: false }); g.cyl(x, 0, 4, 2.5, 2.6, 'black', { dome: true, hatch: false, w: 1.3 }); }); },
+    wish: 'V A', weave: 'ldr', world: ['sky'],
+    sample: much('E', 'PHOTO', 'light', { read: ({ full }, N) => `map(analogRead(${N}), 0, ${full}, 0, 100)`, on: '< 20', why: ['ruangannya gelap', 'the room is dark'], level: (v) => v }),
+  },
+  {
+    kind: kind('uv', 'meter', L('Sensor ultraviolet GUVA-S12SD', 'GUVA-S12SD ultraviolet sensor'), 'row', 'VCC GND OUT', L('Mengukur seberapa terik mataharinya', 'Tells how fierce the sun is'), L('Setiap 0,1 V di OUT berarti satu angka indeks UV. Mulai indeks 3, kulit sebaiknya dilindungi.', 'Every 0.1 V on OUT stands for one step of the UV index. From 3 upward your skin deserves some protection.'), [range('uvi', L('Indeks UV', 'UV index'), 0, 12, 0.5, '', 6)], 'uv ultraviolet guva s12sd matahari sun indeks index sunburn'),
+    most: 6.2, build: ({ R, drive, leg, supply, num }) => { R('', leg('VCC'), leg('GND'), 5e4); drive('o', supply > 2.5 ? num('uvi', 6) * 0.1 : 0, leg('GND'), leg('OUT'), 1000); },
+    draw: (_, s) => upright('uv', s, { w: 12, h: 19, mat: mask.purple, deep: 5, front: (g, f) => { g.box(f.x + 3.6, 0.8, f.z + 11, 4.8, 1.4, 3.6, 'white', { hatch: 0, w: 1 }); g.poly([g.p(f.x + 5, 2.2, f.z + 11.8), g.p(f.x + 7, 2.2, f.z + 11.8), g.p(f.x + 7, 2.2, f.z + 13.8), g.p(f.x + 5, 2.2, f.z + 13.8)], { fill: 'glass.t', stroke: 'ink', w: 0.7 }); g.text(f.x + 6, 0.8, f.z + 7.6, 'UV', 2.4, { fill: 'laser', face: 'f', weight: 800 }); smd(g, f.x + 6, f.z + 5.6, 3, 1.6, 'black'); } }),
+    wish: 'V GND A', world: ['uvi'],
+    sample: much('OUT', 'UV', 'uvIndex', { ty: 'float', read: ({ volts, full }, N) => `analogRead(${N}) * ${volts} / ${full} / 0.1`, on: '>= 3', why: ['mataharinya sudah perlu diwaspadai', 'the sun needs watching'] }),
+  },
+  {
+    kind: kind('scale', 'meter', L('Timbangan HX711', 'HX711 weighing scale'), 'table', 'GND DT SCK VCC', L('Menimbang benda sampai 5 kilogram', 'Weighs things of up to 5 kilograms'), L('Batang logamnya melengkung sedikit sekali saat dibebani, lalu HX711 memperbesar tegangannya. Kalibrasi dulu dengan benda yang beratnya kamu tahu.', 'The metal bar bends ever so slightly under a load and the HX711 amplifies its voltage. Calibrate it first with something whose weight you know.'), [range('grams', L('Beban', 'Load'), 0, 5000, 10, 'g', 500)], 'hx711 load cell timbangan scale berat weight gram kilogram strain gauge'),
+    most: 6.2, build: ({ R, leg }) => R('', leg('VCC'), leg('GND'), 860),
+    signals: ({ on, supply, inputs, num }) => { const [d, k] = [on('DT'), on('SCK')]; if (supply > 2.5 && d !== null && k !== null) inputs[`hx${d}.${k}`] = SCALE.zero + num('grams', 500) * SCALE.gram; },
+    draw: (_, s) => around(level('scale', s, { w: 21, d: 38, mat: mask.green, tall: 30, top: (g, t) => { const x = t.x + 10.5; g.lift(t.z, () => { soic(g, x, t.y + 15, 16, 1.27, 10, 4, 'HX711', { size: 1.4 }); chip(g, x - 6, t.y + 21, 'y', 'c'); chip(g, x + 6, t.y + 21, 'y', 'c'); }); g.text(x, t.y + 27, t.z, 'HX711', 2, { fill: 'laser', weight: 700 }); for (const [i, c] of (['red.t', 'black.l', 'white.t', 'green.t'] as const).entries()) g.wire([[x - 4 + i * 2.6, t.y + 35, t.z], [x - 4 + i * 2.6, t.y + 42, 5], [x - 3 + i * 2, t.y + 48, 8]], 4, c); g.box(x - 40, t.y + 47, 0, 26, 14, 5, 'black', { hatch: 5 }); g.box(x - 40, t.y + 48, 5, 80, 12.7, 12.7, 'steel', { hatch: 6 }); for (const q of [-4.6, 4.6]) g.disc(x + q, t.y + 54.3, 17.7, 4, { fill: 'black.r', stroke: 'ink', w: 0.9 }); g.box(x + 18, t.y + 47, 17.7, 22, 14, 3, 'black', { hatch: 5 }); g.slab(x - 6, t.y + 30, 20.7, 60, 48, 2.4, 4, 'white', { hatch: 0, w: 1.4 }); } }), 30, 0, 44, 41),
+    poseKey: (v) => (Number(v.grams) > 0 ? String(Math.ceil(Number(v.grams) / 500)) : null),
+    pose: (g, v, s) => { const x = middle('scale') + 24, y = 52.3, r = 6 + Math.min(10, Number(v.grams) / 400), z = 23.1 + (s.table ? 0 : 0); g.cyl(x, y, z, r, 8, 'gold', { w: 1.3 }); g.cyl(x, y, z + 8, r * 0.36, 3, 'gold', { hatch: false, w: 1 }); g.cyl(x, y, z + 11, r * 0.5, 2, 'gold', { hatch: false, w: 1 }); },
+    wish: 'GND D D V', world: ['grams'],
+    sample: ({ pin: at, n, t }) => { const [d, k] = [at('DT'), at('SCK')]; if (!d || !k) return null; const [o, v] = [n('scale'), n('weight')]; return { inc: ['#include <HX711.h>'], top: [`HX711 ${o};`], vars: [`float ${v} = 0;`], setup: [`${o}.begin(${d}, ${k});   // DT, SCK`, `${o}.set_offset(${SCALE.zero});   // ${t('angka saat timbangannya kosong', 'the reading of an empty scale')}`, `${o}.set_scale(${SCALE.gram});   // ${t('tambahan angka untuk setiap gram', 'how much each gram adds')}`], read: [`${v} = ${o}.get_units();   // gram`], show: [[v, v]], on: `${v} > 1000`, why: ['bebannya lebih dari 1 kilogram', 'it carries more than 1 kilogram'] }; },
+  },
+  {
+    kind: { ...kind('fsr', 'meter', L('Sensor tekanan FSR402', 'FSR402 pressure sensor'), 'free', '1 2', L('Lembaran tipis yang peka tekanan', 'A thin sheet that feels pressure'), L('Tanpa disentuh hambatannya sangat besar, lalu turun begitu ditekan. Pasang bersama resistor 10 kΩ supaya bisa dibaca.', 'Untouched, its resistance is huge, and it falls as soon as you press. Pair it with a 10 kΩ resistor to read it.'), [range('newton', L('Tekanan jari', 'Finger pressure'), 0, 50, 0.5, 'N', 5)], 'fsr fsr402 tekanan pressure force gaya sentuh injak pad drum'), span: 1 },
+    build: ({ R, n, num }) => R('', n[0], n[1], force(num('newton', 5))),
+    age: ({ heat, watts, was }) => heat(300, watts(), 2, 120, 'heat', Math.abs(was())),
+    draw: (_, s) => { const x = s.span / 2; return twoLegs(s.span, 9, 3, (g) => { for (const a of [0, s.span]) { pin(g, a, 0, s.table ? 0 : -LEG, s.table ? 1 : LEG + 0.6); } g.box(x - 3.2, -3, 0.6, 6.4, 3.2, 1.6, 'black', { hatch: 0, w: 1 }); g.box(x - 3, -30, 0.6, 6, 27, 0.5, 'glass', { hatch: 0, w: 1.1 }); for (const q of [-1.2, 1.2]) g.line([g.p(x + q, -29, 1.12), g.p(x + q, -3.4, 1.12)], { stroke: 'steel.t', w: 2.4 }); g.cyl(x, -38, 0.6, 9.2, 0.5, 'glass', { hatch: false, w: 1.2 }); g.fresh(0.02); g.disc(x, -38, 1.1, 6.4, { fill: 'black.l', stroke: 'ink', w: 0.9 }, 24); for (const r of [4.6, 2.8]) g.disc(x, -38, 1.1, r, { stroke: 'steel.t', w: 1 }, 20); }, { foot: [Math.min(-1, x - 9.4), -47.4, Math.max(s.span + 1, x + 9.4), 1.4] }); },
+    wish: 'V A', weave: 'ldr', world: ['newton'],
+    sample: much('2', 'PAD', 'press', { read: ({ full }, N) => `map(analogRead(${N}), 0, ${full}, 0, 100)`, on: '> 40', why: ['bantalannya ditekan', 'the pad is pressed'], level: (v) => v }),
+  },
+  {
+    kind: { ...kind('flex', 'meter', L('Sensor lentur', 'Flex sensor'), 'free', '1 2', L('Tahu seberapa jauh jarimu menekuk', 'Knows how far your finger bends'), L('Lurus nilainya sekitar 10 kΩ dan naik saat ditekuk. Dijahit ke sarung tangan, sensor ini bisa menggerakkan tangan robot.', 'Flat it measures about 10 kΩ and climbs as it bends. Sewn onto a glove it can move a robot hand.'), [range('bend', L('Tekukan', 'Bend'), 0, 90, 1, '°', 0)], 'flex sensor lentur tekuk bend jari finger sarung tangan glove robot hand'), span: 1 },
+    build: ({ R, n, num }) => R('', n[0], n[1], bend(num('bend', 0))),
+    age: ({ heat, watts, was }) => heat(300, watts(), 2, 120, 'heat', Math.abs(was())),
+    draw: (_, s) => { const x = s.span / 2; return twoLegs(s.span, 3.6, 3, (g) => { for (const a of [0, s.span]) pin(g, a, 0, s.table ? 0 : -LEG, s.table ? 1 : LEG + 0.6); g.box(x - 3, -4, 0.6, 6, 4.2, 1.4, 'black', { hatch: 0, w: 1 }); }, { foot: [Math.min(-1, x - 3.4), -60, Math.max(s.span + 1, x + 3.4), 1.4] }); },
+    poseKey: (v) => String(Math.round(Number(v.bend) / 5) * 5),
+    pose: (g, v, s) => { const x = s.span / 2, a = (Math.round(Number(v.bend) / 5) * 5 * Math.PI) / 180, n = 14, one = 56 / n, spine: [number, number][] = [[-4, 1]]; for (let i = 0; i < n; i++) { const t = (a * i) / n, [y, z] = spine[i]; spine.push([y - Math.cos(t) * one, z + Math.sin(t) * one]); } for (let i = 0; i < n; i++) { const [p, q] = [spine[i], spine[i + 1]]; g.poly([g.p(x - 3.1, p[0], p[1]), g.p(x + 3.1, p[0], p[1]), g.p(x + 3.1, q[0], q[1]), g.p(x - 3.1, q[0], q[1])], { fill: i % 2 ? 'black.l' : '#3b3f46', stroke: 'ink', w: 0.8 }); g.line([g.p(x, p[0], p[1] + 0.05), g.p(x, q[0], q[1] + 0.05)], { stroke: 'steel.t', w: 1.4 }); } },
+    wish: 'V A', weave: 'ldr', world: ['bend'],
+    sample: much('2', 'FLEX', 'bend', { read: ({ raw, volts }, N) => `constrain(map(analogRead(${N}), ${raw(Number(volts) / 2)}, ${raw(Number(volts) * 0.105)}, 0, 90), 0, 90)`, note: ['derajat', 'degrees'], on: '> 45', why: ['tekukannya lebih dari 45 derajat', 'it is bent by more than 45 degrees'] }),
+  },
+  {
+    kind: kind('acs712', 'meter', L('Sensor arus ACS712', 'ACS712 current sensor'), 'table', 'VCC OUT GND IP+ IP-', L('Mengukur arus tanpa menyentuh rangkaiannya', 'Measures current without touching the circuit'), L('Putuskan salah satu kabel beban, lalu sambungkan kedua ujungnya ke IP+ dan IP-. Tanpa arus, OUT berada tepat di tengah, yaitu 2,5 V.', 'Cut one wire of the load and join its two ends to IP+ and IP-. Without current, OUT rests right in the middle at 2.5 V.'), [pick('amps', L('Versi', 'Version'), [['5', '5 A'], ['20', '20 A'], ['30', '30 A']], '5')], 'acs712 arus current ampere sensor hall ac dc'),
+    most: 8, roomy: true, looks: ['amps'],
+    build: ({ R, drive, leg, supply, was, p }) => { R('', leg('VCC'), leg('GND'), 500); R('s', leg('IP+'), leg('IP-'), 0.0012); drive('o', supply > 4 ? clamp(supply / 2 + (ACS[String(p.v.amps)] ?? 0.185) * was('s'), 0.1, supply - 0.1) : 0, leg('GND'), leg('OUT'), 2); },
+    draw: (v) => ({ foot: [-3.4, 0, 31, 14], tall: 12, grips: [...[3.6, 6.14, 8.68].map((y): Grip => ({ at: [-2.6, y, 5.2], dir: [-1, 0, 0] })), ...[4.4, 9.5].map((y): Grip => ({ at: [30.6, y, 6], dir: [1, 0, 0] }))], draw: (g) => { feet(g, [[3, 2.4], [3, 11.6], [27, 2.4], [27, 11.6]], 2); g.lift(2, () => { g.box(0, 0, 0, 31, 14, 1.6, mask.blue, { hatch: 0, w: 1.3 }); g.fresh(0.02); g.lift(1.6, () => { g.box(1.4, 2.3, 0, 2.6, 7.7, 2.5, 'black', { hatch: 0, w: 1 }); for (let i = 0; i < 3; i++) g.box(-3.4, 3.3 + i * 2.54, 1.3, 6, 0.64, 0.64, 'gold', { hatch: 0, w: 0.6 }); soic(g, 13, 7, 8, 1.27, 4.9, 3.9, 'ACS712', { size: 0.9 }); terminal(g, 22.4, 1.9, 2, 'y', { mat: 'green', flip: true }); chip(g, 7.4, 11.4, 'x', 'led'); }); ['VCC', 'OUT', 'GND'].forEach((t, i) => g.text(4.8, 4.1 + i * 2.54, 1.6, t, 1.1, { fill: 'laser', anchor: 'start' })); g.text(13, 12.8, 1.6, `${v.amps ?? 5} A`, 1.6, { fill: 'laser', weight: 700 }); }); }, lamps: [{ at: [7.4, 11.4, 4.3], r: 1.2, hex: '#ff4a36', of: 'power' }] }),
+    wish: '5V ~A GND - -',
+    reads: ({ was }) => [[L('Arus di IP', 'Current through IP'), `${was('s').toFixed(2).replace(/^-?0\.00$/, '0.00')} A`]],
+    sample: (a) => much('OUT', 'ACS', 'amps', { ty: 'float', res: true, read: ({ volts, full, chip: c }, N) => `(analogRead(${N}) * ${volts} / ${full}${c.top < 5 ? ' * 1.5' : ''} - 2.5) / ${ACS[String(a.p.v.amps)] ?? 0.185}`, note: ['2,5 V berarti tidak ada arus', '2.5 V means no current'], on: '> 0.5', why: ['arusnya lebih dari 0,5 A', 'more than 0.5 A flows'] })(a),
+  },
+  {
+    kind: kind('volt25', 'meter', L('Modul pembagi tegangan 25 V', '25 V divider module'), 'table', 'OUT~S X1~+ GND VIN GND~2', L('Membuat pin bisa membaca tegangan baterai', 'Lets a pin read the voltage of a battery'), L('Isinya hanya dua resistor yang mengecilkan tegangan menjadi seperlimanya. Dengan papan 3,3 V, batasnya turun menjadi 16,5 V.', 'It is just two resistors that shrink the voltage to a fifth. On a 3.3 V board the limit drops to 16.5 V.'), [], 'voltage sensor pembagi tegangan divider baterai battery 25v voltmeter'),
+    roomy: true, build: ({ R, leg }) => { R('a', leg('VIN'), leg('OUT'), 30000); R('b', leg('OUT'), leg('GND'), 7500); },
+    draw: () => ({ foot: [-3.4, 0, 27, 14], tall: 12, grips: [...[3.6, 6.14, 8.68].map((y): Grip => ({ at: [-2.6, y, 5.2], dir: [-1, 0, 0] })), ...[4.4, 9.5].map((y): Grip => ({ at: [26.6, y, 6], dir: [1, 0, 0] }))], draw: (g) => { feet(g, [[3, 2.4], [3, 11.6], [23, 2.4], [23, 11.6]], 2); g.lift(2, () => { g.box(0, 0, 0, 27, 14, 1.6, mask.red, { hatch: 0, w: 1.3 }); g.fresh(0.02); g.lift(1.6, () => { g.box(1.4, 2.3, 0, 2.6, 7.7, 2.5, 'black', { hatch: 0, w: 1 }); for (let i = 0; i < 3; i++) g.box(-3.4, 3.3 + i * 2.54, 1.3, 6, 0.64, 0.64, 'gold', { hatch: 0, w: 0.6 }); chip(g, 13, 5, 'x', 'r', { l: 3.2, w: 1.6, text: '303' }); chip(g, 13, 9, 'x', 'r', { l: 3.2, w: 1.6, text: '752' }); terminal(g, 18.4, 1.9, 2, 'y', { mat: 'blue', flip: true }); }); ['S', '+', '−'].forEach((t, i) => g.text(4.8, 4.1 + i * 2.54, 1.6, t, 1.3, { fill: 'laser', anchor: 'start' })); }); } }),
+    wish: 'A - GND - -',
+    sample: much('OUT', 'BATTERY', 'volt', { ty: 'float', read: ({ volts, full }, N) => `analogRead(${N}) * ${volts} / ${full} * 5`, note: ['tegangan aslinya lima kali lebih besar', 'the real voltage is five times as high'], on: '< 7', why: ['baterainya hampir habis', 'the battery is running low'] }),
+  },
+  {
+    kind: kind('ina219', 'meter', L('Pengukur daya INA219', 'INA219 power meter'), 'row', 'VCC GND SCL SDA VIN- VIN+', L('Mengukur tegangan dan arus sekaligus', 'Measures voltage and current at once'), L('Pasang di jalur positif beban, dari sumber ke VIN+ lalu dari VIN- ke beban. Hasilnya dikirim lewat I2C, lengkap sampai miliampere.', 'Put it in the positive line of the load, from the source into VIN+ and from VIN- on to the load. It reports over I2C, down to the milliamp.'), [], 'ina219 arus current daya power watt tegangan voltage baterai battery i2c'),
+    most: 6.2, build: (c) => { onBus(5000)(c); c.R('s', c.leg('VIN+'), c.leg('VIN-'), 0.1); },
+    age: ({ was, fail, s, dt }) => { s.level = Math.abs(was('s')) > 5 ? s.level + dt : 0; if (s.level > 0.6) fail('current', Math.abs(was('s'))); },
+    signals: ({ bus, inputs, over, was }) => { bus(0x40, 2.8); inputs.inaV = over('VIN-'); inputs.inaA = was('s'); },
+    draw: (_, s) => breakout('ina219', s, { w: 25.5, d: 22.3, mat: mask.purple, name: 'INA219', tall: 11, more: (g, t, x, y) => { g.lift(t.z, () => { soic(g, x - 5, y - 1, 8, 0.65, 3, 3, '219', { size: 0.8 }); chip(g, x + 3, y - 1, 'x', 'r', { l: 6.4, w: 3.2, text: 'R100' }); terminal(g, x - 5.08, t.y + t.d - 9.6, 2, 'x', { mat: 'blue', flip: true }); }); } }),
+    wish: 'V GND SCL SDA - -',
+    reads: ({ was, over }) => [[L('Arus beban', 'Load current'), `${(was('s') * 1000).toFixed(0)} mA`], [L('Tegangan beban', 'Load voltage'), `${over('VIN-').toFixed(2)} V`]],
+    sample: (a) => { if (!i2c(a)) return null; const [o, x, y] = [a.n('ina'), a.n('volt'), a.n('milliamp')]; return { inc: ['#include <Wire.h>', '#include <Adafruit_INA219.h>'], top: [`Adafruit_INA219 ${o};`], vars: [`float ${x} = 0;`, `float ${y} = 0;`], setup: [`${o}.begin();`], read: [`${x} = ${o}.getBusVoltage_V();`, `${y} = ${o}.getCurrent_mA();`], show: [[x, x], [y, y]], on: `${y} > 500`, why: ['bebannya menarik lebih dari 500 mA', 'the load draws more than 500 mA'] }; },
+  },
+  {
+    kind: kind('pulse', 'meter', L('Sensor detak jantung', 'Heartbeat sensor'), 'row', 'OUT~S VCC GND', L('Melihat denyut nadi di ujung jari', 'Sees your pulse at the tip of a finger'), L('Lampu hijaunya menembus kulit, lalu pantulannya berubah setiap kali darah lewat. Untuk belajar saja, bukan alat medis.', 'Its green lamp shines into the skin and the reflection changes with every push of blood. It is for learning only and not a medical device.'), [toggle('finger', L('Jari menempel', 'Finger on it'), true), range('bpm', L('Detak jantung', 'Heart rate'), 40, 180, 1, 'bpm', 76)], 'pulse sensor detak jantung heart rate nadi bpm denyut'),
+    most: 6, build: ({ R, drive, leg, supply, s, p }) => { const t = ((s.angle % 360) + 360) % 360, beat = p.v.finger ? 0.32 * Math.exp(-(((t - 50) / 26) ** 2)) + 0.09 * Math.exp(-(((t - 150) / 34) ** 2)) : 0; R('', leg('VCC'), leg('GND'), 1250); drive('o', supply > 2.8 ? supply * (0.5 + beat) : 0, leg('GND'), leg('OUT'), 1000); },
+    age: ({ s, num, dt }) => { s.angle = (s.angle + num('bpm', 76) * 6 * dt) % 360; },
+    lamp: ({ supply }) => ({ a: supply > 2.8 ? 0.85 : 0 }),
+    draw: (_, s) => upright('pulse', s, { w: 16, h: 17, mat: mask.black, deep: 4, front: (g, f) => { const [x, z] = [f.x + 8, f.z + 9.4], heart = Array.from({ length: 26 }, (_, i) => { const t = (i / 26) * 6.2832; return g.p(x + 0.36 * 16 * Math.sin(t) ** 3, 0.8, z + 0.36 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))); }); g.curve(heart, { fill: 'red.t', stroke: 'laser', w: 1.2 }); g.rod(x, 0.8, z + 0.4, 0.8, 1.6, 'y', 'white', { w: 0.9 }); }, lamps: (f) => [{ at: [f.x + 8, 1.7, f.z + 9.8], r: 1.5, hex: '#55e06a', of: '0' }] }),
+    wish: 'A V GND', world: ['finger', 'bpm'],
+    sample: ({ pin: at, n, full, t }) => { const g = at('OUT'); if (!g) return null; const [N, w, v, b, last] = [n('PULSE'), n('wave'), n('bpm'), n('beat'), n('beatAt')]; return { top: [`const int ${N} = ${g};`], vars: [`int ${w} = 0;`, `int ${v} = 0;`, `bool ${b} = false;`, `unsigned long ${last} = 0;`], read: [`${w} = analogRead(${N});`, `if (!${b} && ${w} > ${Math.round(full * 0.66)}) {   // ${t('puncak satu denyut', 'the top of one beat')}`, `  ${v} = 60000 / (millis() - ${last});`, `  ${last} = millis();`, `  ${b} = true;`, '}', `if (${w} < ${Math.round(full * 0.58)}) ${b} = false;`], show: [[w, w], [v, v]], on: b, why: ['jantungnya sedang berdenyut', 'the heart is beating'] }; },
+  },
+];

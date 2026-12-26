@@ -1,0 +1,99 @@
+/* Demonstrations in the guide: one drawing that acts out the steps listed beside it. */
+.demo { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 28px; align-items: start; width: 100%; }
+.demo[data-wide] { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.demo-view { position: sticky; top: calc(var(--head) + 16px); min-width: 0; border: 1.6px solid var(--ink); border-radius: 4px; background: var(--sheet); overflow: clip; }
+.demo[data-wide] .demo-view { position: static; }
+.demo-stage {
+  position: relative; aspect-ratio: 4 / 3; overflow: hidden; font-size: 14px; line-height: 1.35;
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--grid) 30%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in srgb, var(--grid) 30%, transparent) 1px, transparent 1px); background-size: 24px 24px; background-position: center;
+}
+.demo[data-wide] .demo-stage { aspect-ratio: 1000 / 474; }
+.demo-scene { position: absolute; inset: 0; container-type: size; display: flex; flex-direction: column; }
+.demo-draw { flex: 1; width: 100%; height: 100%; min-height: 0; overflow: visible; stroke-linecap: round; stroke-linejoin: round; font-family: var(--font-sans); }
+.demo .btn { min-height: 34px; padding: 4px 11px; gap: 6px; font-size: 13px; pointer-events: none; } .demo .btn.square { width: 36px; padding: 0; } .demo .btn[data-on] { border-color: var(--act); background: var(--tint); color: var(--act); }
+.demo .demo-bar .btn { pointer-events: auto; min-height: 44px; width: 44px; }
+
+/* Play, pause and how far along it is. */
+.demo-bar { display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px 0 2px; border-top: 1.4px solid var(--rule-2); background: var(--rail); }
+.demo-track { flex: 1; display: flex; gap: 5px; } .demo-track i { flex: 1; height: 5px; border-radius: 3px; background: var(--rule); overflow: hidden; }
+.demo-track b { display: block; height: 100%; background: var(--act); transform: scaleX(0); transform-origin: 0 50%; }
+.demo-track [data-s="past"] b { transform: none; } .demo-track [data-s="now"] b { animation: demo-fill var(--long) linear both paused; } .demo-track[data-run] [data-s="now"] b { animation-play-state: running; }
+@keyframes demo-fill { to { transform: none; } }
+
+/* The steps. Each one plays when it is pressed. */
+.demo-steps { display: grid; gap: 4px; } .demo[data-wide] .demo-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; }
+.demo-steps li { position: relative; padding: 9px 13px 11px 10px; border: 1.6px solid transparent; border-radius: 8px; transition: background-color .2s, border-color .2s; }
+.demo-steps li:hover { background: var(--rail); } .demo-steps li[aria-current] { border-color: var(--act); background: var(--tint); }
+.demo-steps h3 { font-size: var(--md); } .demo-steps button { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 11px; align-items: center; width: 100%; padding: 0; border: 0; background: none; font-weight: inherit; letter-spacing: inherit; text-align: left; }
+.demo-steps button::after { content: ""; position: absolute; inset: 0; border-radius: 7px; } .demo-steps button:focus-visible { outline: none; } .demo-steps button:focus-visible::after { outline: 2.5px solid var(--act); outline-offset: 2px; }
+.demo-steps button b { font-weight: inherit; } .demo-steps .ball { font-weight: 800; transition: background-color .2s, color .2s; } .demo-steps [aria-current] .ball { background: var(--act); color: var(--on-act); }
+.demo-steps p { margin: 3px 0 0 35px; color: var(--ink-2); font-size: var(--sm); } .demo-steps [aria-current] p { color: var(--ink); }
+
+/* The hand */
+.hand { position: absolute; left: 0; top: 0; z-index: 9; width: 0; height: 0; transform: translate(50cqw, 88cqh); transition: transform calc(min(var(--ms), 900ms) * .82) cubic-bezier(.45, .05, .2, 1), opacity .25s; pointer-events: none; }
+.hand[data-away] { opacity: 0; }
+.hand svg { position: absolute; left: -12px; top: -1px; max-width: none; stroke: var(--ink); filter: drop-shadow(1px 3px 2px var(--cast)); transition: transform .14s; transform-origin: 12px 2px; } .hand .skin { fill: var(--plate); }
+html[data-theme="dark"] .hand svg { stroke: var(--char); }
+.hand[data-act] svg { transform: scale(.88); }
+.hand i { position: absolute; left: -23px; top: -23px; width: 46px; height: 46px; border: 3px solid var(--act); border-radius: 50%; animation: demo-tap .5s ease-out both; }
+@keyframes demo-tap { from { transform: scale(.25); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+.touch { position: absolute; left: 0; top: 0; z-index: 8; width: 44px; height: 44px; margin: -22px; border: 3px solid var(--act); border-radius: 50%; background: color-mix(in srgb, var(--act) 26%, transparent); transition: transform var(--ms) var(--ease); }
+
+/* The table of the bench, without anybody at it. */
+.demo-table { position: absolute; inset: 0; } .demo-table canvas { display: block; width: 100%; height: 100%; } .demo-table [data-spot] { position: absolute; left: 0; top: 0; width: 0; height: 0; } .demo-table .mini { width: 100%; height: 100%; padding: 24px; }
+.demo-table .iron { position: absolute; left: -6px; top: -96px; max-width: none; } .demo-table .pinned-at { position: absolute; left: 0; top: 0; }
+.demo-acts { position: absolute; inset: auto 0 0; display: flex; gap: 6px; padding: 0 10px 10px; overflow: hidden; } .demo-acts .btn { flex: 1 0 auto; padding-inline: 8px; }
+.demo-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
+
+/* What the bench puts on top of its table */
+.demo-top { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; flex-direction: column; justify-content: center; padding: 10px 12px 0; animation: rise .3s var(--ease); }
+.demo-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; } .demo-top .snippet { width: auto; font-size: 13px; }
+.demo-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 560px; margin: 0 auto; width: 100%; } .demo-shelf li { display: grid; justify-items: center; align-content: end; gap: 2px; padding: 5px 4px 6px; border: 1.6px solid var(--rule-2); border-radius: 8px; background: var(--sheet); text-align: center; transition: background-color .15s, border-color .15s; } .demo-shelf li[data-on] { border-color: var(--act); background: var(--tint); }
+.demo-shelf .thumb { width: min(100%, 13cqw, 84px); } .demo-shelf b { font-size: clamp(11px, 2.4cqw, 13px); font-weight: 650; line-height: 1.2; }
+.demo-hues { display: flex; gap: 6px; } .demo-hues i { width: 22px; height: 22px; border: 1.6px solid var(--ink); border-radius: var(--edge); } .demo-hues [data-on] { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--act); }
+.demo-part { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; margin: 0 auto; padding: 8px 14px 8px 8px; border: 1.6px solid var(--ink); border-radius: var(--edge); background: var(--sheet); box-shadow: var(--lift); animation: rise .25s var(--ease); } .demo-part .thumb { flex: none; width: 62px; } .demo-part > div { display: grid; gap: 5px; justify-items: start; min-width: 0; } .demo-part .demo-line { flex-wrap: nowrap; gap: 6px; }
+.demo-chip { padding: 5px 10px; border: 1.6px solid var(--rule-2); border-radius: var(--edge); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; } .demo-chip[data-on] { border-color: var(--act); background: var(--act); color: var(--on-act); }
+.demo-lcd { display: flex; align-items: center; gap: 12px; padding: 5px 13px; border: 1.6px solid var(--ink); border-radius: 4px; background: var(--ok-tint); } .demo-lcd[data-bad] { border-color: var(--bad); background: var(--bad-tint); } .demo-lcd small { font-size: 12px; font-weight: 600; } .demo-lcd output { min-width: 6.4ch; font: 750 17px/1.3 var(--font-mono), ui-monospace, monospace; text-align: right; }
+@keyframes demo-in { from { opacity: 0; } } @keyframes demo-blink { from { opacity: 1; } to { opacity: 0; } }
+
+/* The note a burnt part leaves */
+.demo-note { position: absolute; right: 6px; top: 8px; left: 10px; display: flex; align-items: flex-end; justify-content: flex-end; }
+.demo-note .bubble { position: relative; display: grid; gap: 3px; max-width: 400px; margin: 0 2px 26px 0; padding: 10px 14px 11px; border: 2px solid var(--ink); border-radius: 12px 9px 11px 8px; background: var(--sheet); box-shadow: var(--lift); animation: say .34s .22s var(--ease) both; transform-origin: 100% 88%; }
+.demo-note .bubble::after { content: ""; position: absolute; right: -8px; bottom: 18px; width: 13px; height: 13px; border: solid var(--ink); border-width: 2px 2px 0 0; background: var(--sheet); transform: rotate(45deg); }
+.demo-note .from { color: var(--ink-2); font-size: 12px; font-weight: 600; } .demo-note .joke { font-size: 15px; font-weight: 750; line-height: 1.3; } .demo-note .cure { font-size: 13px; } .demo-note .mug { width: clamp(70px, 21cqw, 116px); }
+
+/* Easy mode */
+.demo-easy { display: grid; grid-template-rows: auto auto minmax(0, max-content); align-content: start; gap: 2cqh; height: 100%; padding: 12px; font-size: clamp(13px, 2.55cqw, 15.5px); }
+.demo-easy ol { display: grid; gap: 6px; padding: 0; list-style: none; } .demo-easy li { display: flex; flex-wrap: wrap; gap: 5px 10px; padding: 7px 10px; border: 1.6px solid var(--rule-2); border-radius: 6px; background: var(--rail); font-weight: 650; animation: rise .3s var(--ease); }
+.demo-easy .demo-line { justify-content: flex-start; gap: 8px; }
+.demo-sel { position: relative; display: inline-flex; align-items: center; min-height: 28px; padding: .2em 1.8em .2em .7em; border: 1.6px solid var(--ink-2); border-radius: var(--edge); background: var(--sheet); font-size: .95em; font-weight: 600; white-space: nowrap; } .demo-sel::after { content: ""; position: absolute; right: 9px; top: 50%; width: 6px; height: 6px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); } .demo-sel[data-open] { z-index: 5; border-color: var(--act); }
+.demo-menu { position: absolute; left: -2px; top: calc(100% + 3px); display: grid; min-width: 100%; padding: 4px; border: 1.6px solid var(--ink); border-radius: 7px; background: var(--sheet); box-shadow: var(--lift); animation: rise .16s var(--ease); } .demo-menu i { padding: 5px 10px; border-radius: 5px; font-style: normal; } .demo-menu [data-spot] { background: var(--tint); }
+.demo .snippet { width: 100%; padding: 10px 12px; border: 1.6px solid var(--ink); border-radius: 4px; background: var(--sheet); font-size: .92em; line-height: 1.6; white-space: pre-wrap; overflow: hidden; } .demo .snippet b { font-weight: inherit; } .demo-easy .snippet > span { animation: demo-in .5s both; }
+.demo-tags { position: absolute; left: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; } .demo-tags > span { padding: 3px 10px; border: 1.6px solid var(--ink); border-radius: var(--edge); background: var(--sheet); font-weight: 650; transition: background-color .2s; } .demo-tags [data-on] { background: var(--ok-tint); } .demo-tags [data-bad] { background: var(--bad-tint); border-color: var(--bad); }
+
+/* Letters */
+.demo-form { position: relative; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; background: var(--rail); border-bottom: 1.4px solid var(--rule-2); } .demo-form .input { width: auto; flex: 0 1 290px; min-height: 34px; padding: 5px 12px; font-size: 14px; font-weight: 700; white-space: pre; } .demo-form .input i { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; background: var(--act); vertical-align: -2px; animation: demo-blink 1s steps(2, jump-none) infinite; } .demo-form .demo-lcd { margin-left: auto; padding-block: 2px; }
+.demo-page { position: relative; flex: 1; min-height: 0; }
+
+/* Arena */
+.demo[data-demo="arena"] .demo-stage { aspect-ratio: 1020 / 800; } .demo[data-demo="arena"] .demo-draw { padding: 0 4px; }
+.demo-way path { stroke: var(--p1); stroke-width: 5; } .demo-way .b1 { stroke: var(--p2); } .demo-way .b2 { stroke: var(--p5); }
+.demo-dials { flex: none; display: flex; align-items: center; gap: 14px; padding: 9px 14px 10px 10px; border-top: 1.4px solid var(--rule-2); background: var(--rail); }
+.demo-dial { flex: 1; min-width: 0; display: grid; gap: 7px; font-size: 13px; font-weight: 600; } .demo-dial > span { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; } .demo-dial output { font-weight: 750; }
+.demo-dial > i { position: relative; container-type: inline-size; height: 5px; margin: 5px 8px 7px; border-radius: 3px; background: var(--rule); } .demo-dial > i > b { position: absolute; left: -8px; top: -6px; width: 17px; height: 17px; border: 2px solid var(--act); border-radius: var(--edge); background: var(--sheet); transform: translateX(calc(var(--at) * 1cqw)); transition: transform calc(min(var(--ms), 900ms) * .82) cubic-bezier(.45, .05, .2, 1); } .demo-dial u { position: absolute; top: 2px; width: 1px; height: 1px; }
+.demo .demo-code { position: absolute; left: 50%; top: 50%; width: max-content; transform: translate(-50%, -72%); font-size: 14px; white-space: pre; box-shadow: var(--lift); animation: demo-in .3s both; }
+
+/* A tour of the workbench: the part being named lights up in the plan. */
+.demo[data-demo="map"] { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } .demo[data-demo="map"] .demo-stage { aspect-ratio: auto; } .demo[data-demo="map"] .demo-scene { position: static; display: block; container-type: normal; } .demo[data-demo="map"] .model > .pc { border: 0; background: none; }
+.demo[data-step="0"] .z1, .demo[data-step="1"] .z2, .demo[data-step="2"] .z3, .demo[data-step="3"] .z4, .demo[data-step="4"] .z5, .demo[data-step="5"] .z6, .demo[data-step="6"] .z7, .demo[data-step="7"] .z8, .demo[data-step="8"] .z9 { border-color: var(--act); box-shadow: 0 0 0 3px var(--act); }
+
+@container (max-width: 520px) { .demo-dial:first-of-type { flex: 1.75; } .demo-form .btn { width: 40px; padding: 0; } .demo-form .btn span { display: none; } .demo-form .input { font-size: 13px; } }
+@media (max-width: 899px) {
+  .demo, .demo[data-demo="map"] { grid-template-columns: minmax(0, 1fr); gap: 14px; } .demo-view { position: static; }
+  .demo-steps, .demo[data-wide] .demo-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+}
+@media (max-width: 767px) {
+  .demo-steps, .demo[data-wide] .demo-steps { grid-template-columns: minmax(0, 1fr); }
+  .demo:not([data-demo="map"]) .demo-stage { aspect-ratio: 1; } .demo[data-demo="letters"] .demo-stage { aspect-ratio: 4 / 3; } .demo[data-demo="arena"] .demo-stage { aspect-ratio: 1020 / 860; }
+  .demo-dials { gap: 10px; min-height: 58px; padding: 8px 12px 8px 10px; } .demo-dial { font-size: 12px; } .demo[data-step="3"] .demo-dial { display: none; }
+}

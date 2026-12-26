@@ -1,0 +1,17 @@
+/* Things that happen to a part, wherever it is drawn: it lands, lights up, blows up and looks back at you. */
+.drop { animation: drop .42s var(--ease) both; }
+@keyframes drop { from { opacity: 0; transform: translateY(-46px); } 60% { opacity: 1; } to { transform: none; } }
+/* The face of a part that burnt. */
+.face { cursor: pointer; pointer-events: all; }
+.face .pop { animation: pop .5s .12s var(--ease) both; }
+@keyframes pop { 0% { transform: scale(0) rotate(-24deg); } 60% { transform: scale(1.28) rotate(9deg); } 100% { transform: none; } }
+.iron { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; fill: none; pointer-events: none; }
+.iron .tip { fill: var(--copper-t); } .iron .barrel { fill: var(--steel-l); } .iron .grip { fill: var(--blue-t); }
+.iron .puff { stroke: var(--ink-2); stroke-width: 1.6; opacity: .7; fill: none; }
+/* Dashes that travel the way the current does. */
+.flow { fill: none; stroke: var(--sheet); stroke-width: 2.2; stroke-dasharray: 3 13; stroke-linecap: round; pointer-events: none; animation: run 1.4s linear infinite; }
+html[data-theme="dark"] .flow { stroke: var(--ink); }
+.flow[data-v="2"] { animation-duration: .7s; } .flow[data-v="3"] { animation-duration: .36s; }
+.flow[data-back] { animation-direction: reverse; }
+@keyframes run { to { stroke-dashoffset: -16; } }
+@media (prefers-reduced-motion: reduce) { .flow { animation: none; } }

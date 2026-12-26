@@ -1,0 +1,31 @@
+import { L } from './types';
+
+/** Easy mode, where a sketch is put together from ready-made blocks. Apart from the breadboard's words, because every code panel shows its switch. */
+export const EASY = {
+  code: L('Kode', 'Code'),
+  easy: L('Mode mudah', 'Easy mode'),
+  how: L('Cara menulis sketsa', 'How to write the sketch'),
+  intro: L('Pilih kapan dan apa yang terjadi, lalu kodenya ditulis otomatis. Beberapa aturan bisa digabung dalam satu sketsa.', 'Choose when and what happens, and the code is written for you. One sketch can hold several rules.'),
+  rule: L('Aturan {n}', 'Rule {n}'),
+  when: L('Kalau', 'When'),
+  then: L('Maka', 'Then'),
+  add: L('Tambah aturan', 'Add a rule'),
+  drop: L('Hapus aturan {n}', 'Remove rule {n}'),
+  build: L('Rakit di papan', 'Build it on the board'),
+  buildHint: L('Memasang semua komponen dan kabel yang dibutuhkan aturan ini', 'Places every part and wire these rules need'),
+  most: L('Maksimal {n} aturan dalam satu sketsa', 'One sketch holds up to {n} rules'),
+  noPins: L('Pin {board} sudah habis, jadi hapus satu aturan atau pakai sensor yang sama', 'The {board} has no pins left, so remove a rule or reuse the same sensor'),
+  pins: L('Sambungan', 'Wiring'),
+  value: L('Batas', 'Limit'),
+  under: L('di bawah', 'is below'),
+  over: L('di atas', 'is above'),
+  colour: L('Warna', 'Colour'),
+  hues: { red: L('merah', 'red'), yellow: L('kuning', 'yellow'), green: L('hijau', 'green'), blue: L('biru', 'blue'), white: L('putih', 'white') },
+  from: L('Tambah dari template', 'Add from a template'),
+  templates: L('Template produk', 'Product templates'),
+  examples: L('Contoh sketsa', 'Example sketches'),
+  mix: L('Gabungan sendiri', 'Your own mix'),
+  ready: L('Papannya sudah cocok dengan aturan ini', 'The board already matches these rules'),
+  none: L('Belum ada aturan, jadi tambah satu atau mulai dari template', 'There are no rules yet, so add one or start from a template'),
+  invite: L('Coba mode mudah kalau belum biasa menulis kode', 'Try easy mode if you are new to code'),
+} as const;

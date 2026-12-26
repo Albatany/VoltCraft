@@ -1,0 +1,5 @@
+/* Pictures of the parts: eight across, two sheets per theme, and the browser only fetches the ones on show. */
+.thumb { display: block; width: 88px; aspect-ratio: 176 / 136; background: url("../assets/parts/light.webp") no-repeat 0 0 / 800% auto; }
+.thumb.more { background-image: url("../assets/parts/light-more.webp"); }
+html[data-theme="dark"] .thumb { background-image: url("../assets/parts/dark.webp"); }
+html[data-theme="dark"] .thumb.more { background-image: url("../assets/parts/dark-more.webp"); }

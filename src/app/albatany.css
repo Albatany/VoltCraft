@@ -1,0 +1,24 @@
+/* The guide in the corner: an owl the size of a coin, and one line at a time. */
+.albatany { position: absolute; left: 8px; bottom: 8px; z-index: 32; display: flex; align-items: flex-end; gap: 6px; max-width: min(372px, calc(100% - 66px)); pointer-events: none; }
+.albatany > * { pointer-events: auto; } .albatany .words:empty { pointer-events: none; }
+.who { flex: none; display: block; padding: 0; border: 0; background: none; border-radius: 12px; transition: transform .2s var(--ease); }
+.who:hover { transform: translateY(-2px) rotate(-3deg); } .who:active { transform: scale(.94); }
+.bird { overflow: visible; }
+.bird .lids { transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 0; animation: nap 6.5s infinite; }
+.albatany:not([data-open]) .bird .lids { animation-duration: 4s; }
+.albatany[data-mood="bad"][data-open] .who { animation: fret .5s 2; } .albatany[data-mood="good"][data-open] .who { animation: hop .55s var(--ease); }
+.albatany .bubble { position: relative; min-width: 0; margin-bottom: 16px; padding: 9px 32px 10px 13px; border: 1.6px solid var(--ink); border-radius: var(--edge); background: var(--sheet); box-shadow: var(--lift); transform-origin: 0 90%; } .albatany .pop { animation: speak .28s var(--ease); }
+.albatany .bubble::before { content: ""; position: absolute; left: -7px; bottom: 13px; width: 11px; height: 11px; border: solid var(--ink); border-width: 0 0 1.6px 1.6px; background: var(--sheet); transform: rotate(45deg); }
+.albatany p { font-size: var(--sm); font-weight: 550; line-height: 1.38; }
+.albatany .btn { min-height: 34px; margin-top: 8px; padding: 4px 12px; font-size: var(--xs); }
+.shut { position: absolute; right: 1px; top: 1px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--edge); background: none; color: var(--ink-2); } .shut:hover { color: var(--ink); }
+/* On a small stage the owl leaves room for the buttons in the other corner. */
+@container (max-width: 700px) { .albatany { max-width: 304px; } } @container (max-width: 500px) { .albatany { bottom: 60px; } }
+@keyframes nap { 0%, 93%, 100% { transform: scaleY(0); } 96%, 97.5% { transform: scaleY(1); } }
+@keyframes speak { from { opacity: 0; transform: scale(.86) translateX(-6px); } }
+@keyframes hop { 40% { transform: translateY(-9px); } }
+@keyframes fret { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+@media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) { .albatany { left: 6px; bottom: 6px; max-width: calc(100% - 62px); } .albatany .bird { width: 52px; height: 60px; } .albatany p { font-size: .875rem; }
+  /* The button below the stage does the same. */
+  .albatany [data-does="power"], .albatany [data-does="upload"] { display: none; } }
+@media (pointer: coarse) { .shut { width: 40px; height: 40px; right: -3px; top: -3px; } .albatany .btn { min-height: 40px; } .albatany .bubble { padding-right: 38px; } }
