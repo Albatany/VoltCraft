@@ -85,7 +85,7 @@ export interface Workspace {
 export const fresh = (now: number): Workspace => ({
   version: 1, lastActiveAt: now, figure: 'sandbox', benches: {}, sandbox: { parts: [], soldered: false, boards: [] },
   arena: { track: 'scurve', mode: 'pid', gains: GAINS, body: BODY }, theme: null, lang: null, look: 'ink', quality: 'auto', wobble: 55, pcb: 'blue',
-  labels: true, thermal: false, lofi: false, effects: false, coach: true, rail: true, jokes: true, booms: 0,
+  labels: true, thermal: false, lofi: false, effects: true, coach: true, rail: true, jokes: true, booms: 0,
 });
 
 export const expired = (w: { lastActiveAt: number }, now: number) => now - w.lastActiveAt > TTL;
@@ -148,7 +148,9 @@ export function clean(v: unknown, now: number): Workspace | null {
     theme: w.theme === 'light' || w.theme === 'dark' ? w.theme : null,
     lang: w.lang === 'id' || w.lang === 'en' ? w.lang : null,
     look: w.look === 'real' ? 'real' : 'ink', quality: pick(w.quality, QUALITIES, 'auto'), wobble: num(w.wobble, 0, 100, d.wobble), pcb: pick(w.pcb, PCB_COLORS, d.pcb),
-    labels: bool(w.labels, d.labels), thermal: bool(w.thermal, d.thermal), lofi: bool(w.lofi, false), effects: bool(w.effects, false), coach: bool(w.coach, true), rail: bool(w.rail, true), jokes: bool(w.jokes, true), booms: Math.floor(num(w.booms, 0, 1e6, 0)),
+    labels: bool(w.labels, d.labels), thermal: bool(w.thermal, d.thermal), lofi: bool(w.lofi, false), coach: bool(w.coach, true), jokes: bool(w.jokes, true), booms: Math.floor(num(w.booms, 0, 1e6, 0)),
+    // These two are choices, see below.
+    effects: d.effects, rail: d.rail,
   };
 }
 
@@ -169,6 +171,19 @@ export function load(store: Store, now: number): LoadResult {
 /** False when the browser refuses, for example when storage is full or blocked. */
 export function save(store: Store, w: Workspace): boolean {
   try { store.setItem(KEY, JSON.stringify(w)); return true; } catch { return false; }
+}
+
+// Choices ------------------------------------------------------------------
+/** Sound effects and the side panel belong to the device instead of the work, so they outlive the 48 hours. Only what somebody chose is written down. */
+export const CHOICES = 'voltcraft:choices';
+export type Choices = Partial<Pick<Workspace, 'effects' | 'rail'>>;
+export function choices(store: Store): Choices {
+  let c: Bag = {};
+  try { c = bag(JSON.parse(store.getItem(CHOICES) ?? '{}')); } catch { /* blocked or unreadable, so nothing was chosen */ }
+  return { ...(typeof c.effects === 'boolean' ? { effects: c.effects } : {}), ...(typeof c.rail === 'boolean' ? { rail: c.rail } : {}) };
+}
+export function choose(store: Store, c: Choices) {
+  try { store.setItem(CHOICES, JSON.stringify({ ...choices(store), ...c })); } catch { /* it still counts until the page closes */ }
 }
 
 // Files --------------------------------------------------------------------

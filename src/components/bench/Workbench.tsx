@@ -1,5 +1,5 @@
 'use client';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { FIGURE_IDS, type FigureId } from '@/lib/curriculum/ids';
 import { UI } from '@/lib/i18n/ui';
 import { unpack } from '@/lib/storage/share';
@@ -44,6 +44,9 @@ async function arrive() {
 export function Workbench() {
   const fig = useFigure();
   const id = useWs((w) => w.figure);
+  // The first thing on the bench is simply there. Whatever replaces it comes in like a new page.
+  const [was, setWas] = useState(id), [swap, setSwap] = useState(false);
+  if (id !== was) { setWas(id); setSwap(true); }
   useEffect(() => {
     boot();
     const off = mount();
@@ -60,7 +63,7 @@ export function Workbench() {
   // Sheets belong to the bench they were opened on.
   useEffect(() => () => hideSheet(), [id]);
   return (
-    <main id="main" className="wb" data-fig={id}>
+    <main id="main" className="wb" data-fig={id} data-swap={swap || undefined}>
       <Rail />
       {id === 'sandbox' ? <Sandbox /> : fig && fig.id === id ? <Suspense fallback={<Loading />}><Device key={fig.id} fig={fig} /></Suspense> : <Loading />}
     </main>

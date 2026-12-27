@@ -8,7 +8,7 @@ import type { Edge } from '../runtime/machine';
 import { IDLE, type Hw } from '../runtime/hw';
 import type { Crash } from '../runtime/runner';
 import { store, useStore } from '../store';
-import { expired, fresh, KEY, load, MISSIONS, save, type BenchSave, type LabValue, type Mission, type Workspace } from '../storage/workspace';
+import { choices, choose, expired, fresh, KEY, load, MISSIONS, save, type BenchSave, type Choices, type LabValue, type Mission, type Workspace } from '../storage/workspace';
 import type { Theme } from '../render/palette';
 import { UI } from '../i18n/ui';
 import { NO_PLOT, type Plot } from './serial';
@@ -176,13 +176,16 @@ let count = 0;
 export const toast = (text: L10n, o: { undo?: () => void; bad?: boolean } = {}) => note.set({ toast: { text, ...o, n: ++count } });
 
 // Persistence ---------------------------------------------------------------
+/** What was chosen on this device goes over whatever is opened. */
+const here = (w: Workspace): Workspace => ({ ...w, ...choices(localStorage) });
+export function prefer(c: Choices) { choose(localStorage, c); ws.set(c); }
 /** Runs before a workspace replaces the one on screen. */
 const leaving = new Set<() => void>();
 export const onReplace = (f: () => void) => { leaving.add(f); return () => void leaving.delete(f); };
 export function replace(w: Workspace) {
   leaving.forEach((f) => f());
   const { theme, lang } = root().dataset;
-  ws.set({ ...w, theme: w.theme ?? (theme as Theme), lang: w.lang ?? (lang as Lang) });
+  ws.set({ ...here(w), theme: w.theme ?? (theme as Theme), lang: w.lang ?? (lang as Lang) });
   if (w.theme) root().dataset.theme = w.theme;
   if (w.lang) { root().dataset.lang = w.lang; root().lang = w.lang; }
 }
@@ -198,7 +201,7 @@ export function boot() {
   if (started) return;
   started = true;
   const { workspace, status } = load(localStorage, Date.now());
-  ws.set(workspace);
+  ws.set(here(workspace));
   if (status === 'expired') toast(UI.expired);
   else if (status === 'corrupt') toast(UI.corrupt);
   let timer: ReturnType<typeof setTimeout> | undefined;

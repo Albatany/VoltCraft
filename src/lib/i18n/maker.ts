@@ -12,6 +12,18 @@ export const ME = {
     'Above all I made it to help UKM Robotika dan Otomasi grow, the robotics club at my campus, Universitas Jambi.',
   ),
   whole: L('Lihat fotonya dalam ukuran asli', 'See the photo at its original size'),
+  /** What the photo says when somebody clicks it, one line per click. The owner wrote these. */
+  hello: [
+    L('Hayo, ngapain kamu?', 'Hey, what are you up to?'),
+    L('Kamu penasaran sama aku, ya?', "You're curious about me, aren't you?"),
+    L('Ya, nama aku Aziz, bisa dipanggil Albatany.', "Well, I'm Aziz, and you can call me Albatany."),
+    L('Aku dari Informatika Universitas Jambi. Aku juga anggota Robotika dan Otomasi Universitas Jambi.', "I'm from Informatics at Universitas Jambi. I'm also a member of Robotika dan Otomasi, the robotics club there."),
+    L('Nice to meet you, brother! Kalau mau nanyain kontak, bisa ke website aku saja, di sana lebih lengkap.', 'Nice to meet you, brother! If you want my contacts, just head to my website. There is more over there.'),
+  ],
+  chat: L('Obrolan kecil', 'A little chat'),
+  more: L('Terus?', 'Go on'),
+  site: L('Buka albatany.site', 'Open albatany.site'),
+  shut: L('Tutup obrolan', 'Close the chat'),
   mine: L('Saya di tempat lain', 'Me elsewhere'),
   github: L('Kode yang saya bagikan', 'Code I share'),
   web: L('Situs pribadi saya', 'My own website'),

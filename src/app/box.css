@@ -9,6 +9,13 @@
 .kit .btn { padding-inline: 11px; } .kit .btn.square { padding: 0; }
 .kit .ends { margin-left: auto; }
 
+/* On a computer the parts are a column of their own, right beside the panel. */
+@media (min-width: 1280px) {
+  .bench.box { grid-template-columns: 276px minmax(0, 1fr) 150px; padding: 0 16px 0 0; } .box > .bin { background: var(--rail); border-right: 1.6px solid var(--ink); }
+  .bin > .cata { inset: 10px 0 0 10px; } .bin .cata > :not(.shelf) { margin-right: 10px; } .bin .shelf { margin-left: -10px; border: 0; border-top: 1.4px solid var(--rule-2); border-radius: 0; }
+  .box .kit, .box .actions { padding-top: 10px; } .box + .strip { margin-top: 0; }
+}
+
 /* The shelf of parts */
 .cata { position: absolute; inset: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 7px; }
 .find { position: relative; display: block; }

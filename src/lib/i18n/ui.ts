@@ -30,7 +30,7 @@ export const UI = {
   dTools: L('Alat', 'Tools'),
   dStudy: L('Pelajari', 'Study'),
   dRepair: L('Perbaiki', 'Repair'),
-  doWhat: L('Mau ngapain?', 'What would you like to do?'),
+  doWhat: L('Kita mulai dari mana?', 'Where shall we start?'),
   build: L('Rakit sendiri', 'Build your own'),
   buildHint: L('Meja kosong, bebas mau bikin apa', 'An empty table for anything you like'),
   devices: L('Belajar per alat', 'Learn device by device'),
@@ -198,8 +198,8 @@ export const UI = {
   // List of devices
   index: L('Belajar per alat', 'Learn device by device'),
   openIndex: L('Buka daftar alat', 'Open the list of devices'),
-  hideRail: L('Ciutkan daftar', 'Collapse the list'),
-  showRail: L('Bentangkan daftar', 'Expand the list'),
+  hideRail: L('Tutup panel ini supaya mejanya lebih lega', 'Close this panel to give the table more room'),
+  showRail: L('Buka panel', 'Open panel'),
   progress: L('{n} dari 5 misi selesai', '{n} of 5 missions done'),
 
   // Decks

@@ -1,6 +1,5 @@
-import Image from 'next/image';
-import photo from '@/assets/developer/aziz.jpg';
 import { Contact } from '@/components/developer/Contact';
+import { Face } from '@/components/developer/Face';
 import { GitHubPixels, HeadPixels } from '@/components/developer/Pixels';
 import { Ld } from '@/components/pages/Ld';
 import { Bi } from '@/components/ui/Bi';
@@ -17,8 +16,7 @@ export default function Developer() {
     <main id="main" className="doc maker">
       <Ld data={PERSON} />
       <header className="maker-head">
-        {/* The whole picture, untouched. The link opens the file itself. */}
-        <a className="face-photo" href={photo.src} target="_blank" rel="noopener"><Image src={photo} alt={MAKER} sizes="(max-width: 767px) 260px, 340px" quality={90} priority /><span className="vh"><Bi t={ME.whole} /></span></a>
+        <Face />
         <div>
           <h1>{MAKER}</h1>
           <p className="place"><Bi t={ME.study} /></p>

@@ -6,7 +6,8 @@ import { fill } from '@/lib/i18n/types';
 import { UI } from '@/lib/i18n/ui';
 import { MISSIONS } from '@/lib/storage/workspace';
 import { open } from '@/lib/workbench/bench';
-import { session, useSession, useText, useWs, ws } from '@/lib/workbench/state';
+import { comeIn } from '@/lib/motion';
+import { prefer, session, useSession, useText, useWs } from '@/lib/workbench/state';
 import { Saved } from '../shell/Saved';
 import { Icon, type IconName } from '../ui/Icon';
 import { T } from '../ui/T';
@@ -36,9 +37,21 @@ function Index() {
     </>
   );
 }
+/** Closed is written on the root, where the first paint already finds it. */
+const mark = (open: boolean) => { if (open) delete document.documentElement.dataset.rail; else document.documentElement.dataset.rail = 'shut'; };
+/** Slides the panel in or out, and everything beside it along with it. */
+export function showRail(open: boolean) {
+  const by = document.getElementById('rail')!.offsetWidth * (open ? -1 : 1);
+  prefer({ rail: open });
+  mark(open);
+  for (const el of document.querySelectorAll('.wb > :is(.desk, .decks)')) comeIn(el, `translateX(${by}px)`);
+  // The button that was pressed has just gone, so the keyboard carries on from its counterpart.
+  document.querySelector<HTMLElement>(open ? '.rail-shut' : '.rail-open')?.focus({ preventScroll: true });
+}
 export function Rail() {
   const text = useText();
-  const wide = useWs((w) => w.rail);
+  const ready = useWs((w) => w.lastActiveAt > 0), wide = useWs((w) => w.rail);
+  useEffect(() => { if (ready) mark(wide); }, [ready, wide]);
   const drawer = useSession((s) => s.index);
   const box = useRef<HTMLDialogElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -46,10 +59,10 @@ export function Rail() {
   useEffect(() => { const d = box.current; if (!d) return; if (drawer && !d.open) d.showModal(); if (!drawer && d.open) d.close(); }, [drawer, mounted]);
   return (
     <>
-      <aside className="rail" data-wide={wide || undefined} aria-label={text(UI.doWhat)}>
+      <aside id="rail" className="rail" aria-label={text(UI.doWhat)}>
         <div className="rail-head">
           <h2><T t={UI.doWhat} /></h2>
-          <button type="button" className="btn quiet square" aria-expanded={wide} aria-label={text(wide ? UI.hideRail : UI.showRail)} title={text(wide ? UI.hideRail : UI.showRail)} onClick={() => ws.set({ rail: !wide })}><Icon n={wide ? 'left' : 'right'} /></button>
+          <button type="button" className="btn rail-shut" aria-expanded="true" aria-controls="rail" title={text(UI.hideRail)} onClick={() => showRail(false)}><Icon n="left" size={18} /><T t={UI.close} /></button>
         </div>
         <Index />
         <Saved />

@@ -1,6 +1,6 @@
 /**
- * Every sound on the bench, synthesised in the browser. Nothing plays until the
- * visitor switches `Lofi` or `Effects` on, and nothing is ever downloaded.
+ * Every sound on the bench, synthesised in the browser, so nothing is ever downloaded.
+ * Effects are on from the start, `Lofi` plays once somebody switches it on.
  */
 export type Sfx = 'snap' | 'lift' | 'sizzle' | 'plug' | 'unplug' | 'relay' | 'tick' | 'done' | 'servo' | 'zap' | 'pop' | 'error';
 
@@ -13,19 +13,29 @@ let effects = false;
 let lofi = false;
 let timer: ReturnType<typeof setInterval> | null = null;
 
+/** Browsers keep a page quiet until somebody clicks, taps or types. Asking earlier only earns a warning in the console. */
+let touched = false;
+const allowed = () => navigator.userActivation?.hasBeenActive ?? touched;
 function wake(): AudioContext | null {
-  if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
+  if (typeof window === 'undefined' || !('AudioContext' in window) || !allowed()) return null;
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: 'interactive' });
     out = ctx.createDynamicsCompressor();
-    out.connect(ctx.destination);
     fx = ctx.createGain(); fx.gain.value = 0.5; fx.connect(out);
+    // A compressor holds back the first thing it ever hears. So it warms up on a burst behind a closed door, and for that second effects go straight to the loudspeaker.
+    const door = ctx.createGain(), past = ctx.createGain(), burst = ctx.createOscillator(), level = ctx.createGain();
+    out.connect(door).connect(ctx.destination);
+    fx.connect(past).connect(ctx.destination);
+    for (const [g, from, to] of [[door, 0, 1], [past, 1.45, 0]] as const) { g.gain.setValueAtTime(from, 0); g.gain.setValueAtTime(from, 0.85); g.gain.linearRampToValueAtTime(to, 0.9); }
+    level.gain.value = 0.18; burst.connect(level).connect(out); burst.start(0); burst.stop(0.05);
     music = ctx.createGain(); music.gain.value = 0; music.connect(out);
     hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = hiss.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // A phone call or a locked screen puts the sound to sleep, and the next touch wakes it.
+    for (const t of ['touchend', 'click', 'keydown'] as const) addEventListener(t, () => { if (effects || lofi) wake(); }, { capture: true, passive: true });
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().catch(() => { /* the next touch asks again */ });
   return ctx;
 }
 
@@ -76,15 +86,24 @@ const PLAY: Record<Sfx, (c: AudioContext, t: number) => void> = {
   pop: (c, t) => { noise(c, t, 0.14, 'lowpass', 1800, 0.5, 0.9); tone(c, t, 0.18, 'sine', 160, 0.6, 45); noise(c, t + 0.05, 0.9, 'bandpass', 5200, 0.6, 0.06, 0.05); },
   error: (c, t) => { tone(c, t, 0.12, 'triangle', 330, 0.16); tone(c, t + 0.11, 0.2, 'triangle', 247, 0.16); },
 };
+/** Runs `f` once the audio clock has moved. After a busy click Firefox still shows the time from before it, and a sound planned for then is never heard. */
+function onTime(c: AudioContext, f: (t: number) => void) {
+  const was = c.currentTime;
+  let left = 60;
+  const look = () => { if (c.currentTime !== was || --left < 0) f(c.currentTime + 0.01); else setTimeout(look, 4); };
+  setTimeout(look);
+}
 const last: Partial<Record<Sfx, number>> = {};
+/** Asked for a moment before the browser allowed it, as happens while the very first finger is being lifted. */
+let missed: { name: Sfx; at: number } | null = null;
 export function play(name: Sfx) {
   if (!effects) return;
   const c = wake();
-  if (!c) return;
+  if (!c) { missed = { name, at: performance.now() }; return; }
   // A sound repeated faster than this only turns into noise.
   if (c.currentTime - (last[name] ?? -1) < 0.03) return;
   last[name] = c.currentTime;
-  PLAY[name](c, c.currentTime + 0.005);
+  onTime(c, (t) => { if (effects) PLAY[name](c, t); });
 }
 
 // Held tones: the piezo buzzer and the multimeter's continuity beep ---------
@@ -168,11 +187,25 @@ function compose() {
   }
 }
 
-/** Browsers only allow sound after a gesture, so a restored session waits for the first tap. */
+/** A mouse counts as soon as it is pressed and a finger once it is lifted, and not every browser agrees on the event. */
+const TOUCHES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
+let waiting: (() => void)[] | null = null;
+/** Runs `f` with the first touch, before the page itself hears of that touch. */
 function whenTouched(f: () => void) {
-  if (navigator.userActivation?.hasBeenActive) { f(); return; }
-  const go = () => { removeEventListener('pointerdown', go); removeEventListener('keydown', go); f(); };
-  addEventListener('pointerdown', go); addEventListener('keydown', go);
+  if (allowed()) { f(); return; }
+  if (waiting) { waiting.push(f); return; }
+  waiting = [f];
+  const go = (e: Event) => {
+    touched ||= e.type !== 'pointerdown' || (e as PointerEvent).pointerType === 'mouse';
+    if (!allowed()) return;
+    for (const t of TOUCHES) removeEventListener(t, go, true);
+    const todo = waiting ?? [];
+    waiting = null;
+    for (const x of todo) x();
+    if (missed && performance.now() - missed.at < 600) play(missed.name);
+    missed = null;
+  };
+  for (const t of TOUCHES) addEventListener(t, go, { capture: true, passive: true });
 }
 export function setEffects(on: boolean) {
   effects = on;

@@ -40,7 +40,7 @@ const ALL = { META, UI, LAB, LABELS, FACTS, CAT_NAMES, BOX, CLIP_NOTES, EASY, RA
 /** Sentence breaks inside a string. Code in backticks and decimals do not count. */
 const breaks = (s: string) => (s.replace(/`[^`]*`/g, 'X').match(/[.!?]["')]*\s+(?=[\p{Lu}\d"'{[])/gu) ?? []).length;
 /** Answers, introductions and explanations are read as prose, so even a single sentence ends with a full stop. */
-const PROSE = /^\.(FAQ\.groups\.\d+\.items|FAQ\.more|GUIDE\.(start|look|map|breadboard|projects|letters|devices|arena|save)\.(text|quick|more|how|then|owl)|ME\.(about|goal|credit|how)|UKM\.ribbon\.text|CONTROLS\.lead|CONTROLS\.try\.t|LEARN\.(parts|figures)\.text|UKM\.path\.text|figures\.\d+\.notes\.\d+\.body|NOTES\.\d+\.body)/;
+const PROSE = /^\.(FAQ\.groups\.\d+\.items|FAQ\.more|GUIDE\.(start|look|map|breadboard|projects|letters|devices|arena|save)\.(text|quick|more|how|then|owl)|ME\.(about|goal|credit|how|hello)|UKM\.ribbon\.text|CONTROLS\.lead|CONTROLS\.try\.t|LEARN\.(parts|figures)\.text|UKM\.path\.text|figures\.\d+\.notes\.\d+\.body|NOTES\.\d+\.body)/;
 const words = [...leaves(ALL)].filter(([, t]) => !/void setup/.test(t.en));
 const each = (f: (s: string, at: string) => void) => { for (const [at, t] of words) { f(t.id, `${at}.id`); f(t.en, `${at}.en`); } };
 

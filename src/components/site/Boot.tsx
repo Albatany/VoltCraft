@@ -1,6 +1,8 @@
 'use client';
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { UI } from '@/lib/i18n/ui';
+import { turnPage } from '@/lib/motion';
 import { drawing } from '@/lib/solid/quality';
 import { useStore } from '@/lib/store';
 import { boot, note, useWs, ws } from '@/lib/workbench/state';
@@ -19,6 +21,8 @@ export function Boot() {
   const pcb = useWs((w) => w.pcb);
   const live = useWs((w) => w.lastActiveAt > 0);
   const spare = useStore(drawing, (d) => d.level < 2);
+  const path = usePathname(), was = useRef(path);
+  useLayoutEffect(() => { if (was.current !== path) { was.current = path; turnPage(); } }, [path]);
   useEffect(boot, []);
   useEffect(() => { document.documentElement.toggleAttribute('data-spare', spare); }, [spare]);
   useEffect(() => console.info('%cRobotics: VoltCraft%c\nHalo, kamu yang membuka DevTools. Di sini tidak ada yang bisa meledak, jadi kembali ke papan dan coba LED tanpa resistor.\nHello, you who opened DevTools. Nothing explodes in here, so go back to the board and try an LED without a resistor.', 'font-size:18px;font-weight:800', ''), []);
@@ -42,22 +46,24 @@ export function Toaster() {
   const t = useStore(note, (n) => n.toast);
   const text = useText();
   const box = useRef<HTMLDivElement>(null);
+  // The words stay until the fade is over, unless something newer has taken their place.
+  const away = useCallback(() => { box.current?.hidePopover(); setTimeout(() => note.set((n) => (n.toast === t ? { toast: null } : {})), 160); }, [t]);
   useEffect(() => {
     if (!t) return;
     // Above whatever panel is open, because the newest thing in the top layer lies on top.
     const b = box.current;
     if (b?.matches(':popover-open')) b.hidePopover();
     b?.showPopover();
-    const id = setTimeout(() => note.set({ toast: null }), t.undo ? 9000 : Math.max(4500, t.text.en.length * 70));
+    const id = setTimeout(away, t.undo ? 9000 : Math.max(4500, t.text.en.length * 70));
     return () => clearTimeout(id);
-  }, [t]);
+  }, [t, away]);
   return (
     <div ref={box} className="toast" popover="manual" role="status" data-bad={t?.bad || undefined}>
       {t && (
         <p key={t.n}>
           <span><T t={t.text} /></span>
-          {t.undo && <button type="button" onClick={() => { t.undo!(); note.set({ toast: null }); }}><T t={UI.undo} /></button>}
-          <button type="button" aria-label={text(UI.close)} onClick={() => note.set({ toast: null })}><Icon n="close" size={18} /></button>
+          {t.undo && <button type="button" onClick={() => { t.undo!(); away(); }}><T t={UI.undo} /></button>}
+          <button type="button" aria-label={text(UI.close)} onClick={away}><Icon n="close" size={18} /></button>
         </p>
       )}
     </div>

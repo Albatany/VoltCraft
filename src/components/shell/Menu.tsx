@@ -7,7 +7,7 @@ import { DEVICES } from '@/lib/curriculum/meta';
 import { fill, type L10n } from '@/lib/i18n/types';
 import { UI } from '@/lib/i18n/ui';
 import { COPYRIGHT, NAV, type Place } from '@/lib/site';
-import { door, note, setLang, setTheme, useLang, useText, useTheme, useWs, ws } from '@/lib/workbench/state';
+import { door, note, prefer, setLang, setTheme, useLang, useText, useTheme, useWs, ws } from '@/lib/workbench/state';
 import { Flag } from '../ui/Flag';
 import { Icon, type IconName } from '../ui/Icon';
 import { Switch } from '../ui/Range';
@@ -94,7 +94,7 @@ export function Menu() {
                 <Swatches />
                 <div className="wide"><span><T t={UI.quality} /></span><Quality /><small><T t={UI.qualityHint} /></small></div>
                 <Switch on={coach} set={(v) => ws.set({ coach: v })}><T t={UI.owl} /></Switch>
-                <Switch on={effects} set={(v) => ws.set({ effects: v })}><T t={UI.effectsLong} /></Switch>
+                <Switch on={effects} set={(v) => prefer({ effects: v })}><T t={UI.effectsLong} /></Switch>
                 <Switch on={lofi} set={(v) => ws.set({ lofi: v })}><T t={UI.lofiLong} /></Switch>
                 <Switch on={jokes} set={(v) => { ws.set({ jokes: v }); if (!v) note.set({ egg: null }); }}><T t={UI.jokes} /></Switch>
               </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pack, unpack, type Snapshot } from '@/lib/storage/share';
-import { clean, cleanSandbox, exportFile, fresh, importFile, KEY, load, save, TTL } from '@/lib/storage/workspace';
+import { choices, CHOICES, choose, clean, cleanSandbox, exportFile, fresh, importFile, KEY, load, save, TTL } from '@/lib/storage/workspace';
 import { term } from '@/lib/sandbox/board';
 import { KINDS } from '@/lib/sandbox/catalog';
 
@@ -55,6 +55,33 @@ describe('48-hour workspace', () => {
     expect(importFile(exportFile(w, NOW), NOW)).toEqual({ ...w, lastActiveAt: NOW });
     expect(importFile('{"app":"other"}', NOW)).toBeNull();
     expect(importFile('not json', NOW)).toBeNull();
+  });
+});
+
+describe('choices about the device', () => {
+  it('starts with sound effects on and the panel open', () => {
+    expect(fresh(NOW)).toMatchObject({ effects: true, rail: true, lofi: false });
+    expect(choices(box())).toEqual({});
+  });
+  it('remembers a choice for longer than the work, and one at a time', () => {
+    const s = aged(48 * H + 60_000);
+    choose(s, { effects: false });
+    choose(s, { rail: false });
+    expect(load(s, NOW).status).toBe('expired');
+    expect(choices(s)).toEqual({ effects: false, rail: false });
+    choose(s, { effects: true });
+    expect(choices(s)).toEqual({ effects: true, rail: false });
+  });
+  it('does not take the silence of the old version, or of somebody else, for a choice', () => {
+    const old = { ...fresh(NOW - H), effects: false, rail: false };
+    expect(load(box(JSON.stringify(old)), NOW).workspace).toMatchObject({ effects: true, rail: true });
+    expect(importFile(exportFile(old, NOW), NOW)).toMatchObject({ effects: true, rail: true });
+  });
+  it('shrugs at nonsense and at a browser that blocks storage', () => {
+    for (const raw of ['', '{', 'null', '[]', '"off"', '{"effects":"no","rail":0}']) { const s = box(); s.m.set(CHOICES, raw); expect(choices(s), raw).toEqual({}); }
+    const blocked = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('full'); }, removeItem: () => {} };
+    expect(choices(blocked)).toEqual({});
+    expect(() => choose(blocked, { effects: false })).not.toThrow();
   });
 });
 

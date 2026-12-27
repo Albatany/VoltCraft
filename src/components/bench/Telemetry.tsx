@@ -9,6 +9,7 @@ import { pack } from '@/lib/storage/share';
 import { benchOf, session, statusOf, toast, unsoldered, useBench, useSession, useText, useWs, ws, type Status } from '@/lib/workbench/state';
 import { Icon } from '../ui/Icon';
 import { T } from '../ui/T';
+import { showRail } from './Rail';
 
 const NAMES: Record<Status, L10n> = { 'BARE PCB': UI.sBare, ASSEMBLING: UI.sBuild, SOLDERING: UI.sSolder, READY: UI.sReady, POWERED: UI.sPower, RUNNING: UI.sRun, 'FAULT!': UI.sFault };
 
@@ -54,6 +55,7 @@ export function Telemetry({ id, count, total, status, todo }: { id: FigureId; co
   return (
     <div className="tele">
       <button type="button" className="btn square to-index" aria-label={text(UI.openIndex)} onClick={() => session.set({ index: true })}><Icon n="list" /></button>
+      <button type="button" className="btn rail-open" aria-expanded="false" aria-controls="rail" onClick={() => showRail(true)}><Icon n="list" /><T t={UI.showRail} /></button>
       <h2 className="title"><span><T t={m.name} /></span> <small><T t={m.sub} /></small></h2>
       <dl className="counts">
         <div><dt><T t={UI.parts} /></dt><dd>{count}{total !== undefined && <span>/{total}</span>}</dd></div>

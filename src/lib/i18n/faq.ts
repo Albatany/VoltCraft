@@ -31,7 +31,7 @@ export const FAQ = {
         },
         {
           id: 'quiet', q: L('Bagaimana cara mematikan suara dan lelucon?', 'How do I turn off the sound and the jokes?'),
-          a: L('Musik dan efek suara memang mati sejak awal, jadi keduanya baru berbunyi kalau kamu nyalakan. Untuk catatan lucu dari developer, geser sakelar {jokes}. Sakelarnya ada di bawah meja kerja, dan juga di {menu} pada bagian Setelan.', 'Music and sound effects start switched off and only play once you turn them on. For the joking notes from the developer, use the {jokes} switch. It sits below the table, and in the {menu} under Settings as well.'),
+          a: L('Efek suaranya menyala sejak awal, sedangkan musiknya baru berbunyi kalau kamu nyalakan. Matikan lewat sakelar Efek, dan pilihanmu akan diingat di perangkat ini. Untuk catatan lucu dari developer, geser sakelar {jokes}. Semua sakelarnya ada di bawah meja kerja, dan juga di {menu} pada bagian Setelan.', 'Sound effects are on from the start, while the music only plays once you turn it on. Use the Effects switch to silence them, and this device remembers your choice. For the joking notes from the developer, use the {jokes} switch. All of these sit below the table, and in the {menu} under Settings as well.'),
         },
       ],
     },
