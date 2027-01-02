@@ -10,6 +10,7 @@ next-env.d.ts
 # Stays on the owner's computer
 public/assets/aziz.*
 code.md
+prompt-v2.md
 PRODUCT.md
 docs/
 .claude/

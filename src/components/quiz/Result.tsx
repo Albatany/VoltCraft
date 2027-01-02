@@ -33,7 +33,7 @@ export function Result({ all, save }: { all: readonly Question[]; save: QuizSave
         {all.map((q, i) => { const d = save.done[i]; return (
           <li key={q.id}>
             <details>
-              <summary><span className="mark" data-s={d.ok ? (d.hints ? 'help' : 'right') : 'wrong'}><Icon n={d.ok ? 'check' : 'close'} size={17} /></span><span className="what"><b><T t={q.topic} /></b><span><Say t={q.ask} /></span></span><span className="pts"><T t={fill(Q.points, { n: d.points })} /></span><Icon n="down" size={17} /></summary>
+              <summary><span className="q-mark" data-s={d.ok ? (d.hints ? 'help' : 'right') : 'wrong'}><Icon n={d.ok ? 'check' : 'close'} size={17} /></span><span className="what"><b><T t={q.topic} /></b><span><Say t={q.ask} /></span></span><span className="pts"><T t={fill(Q.points, { n: d.points })} /></span><Icon n="down" size={17} /></summary>
               <div><p><Say t={q.why} /></p>{q.more && <Link href={q.more} prefetch={false} target="_blank"><T t={q.more.startsWith('/?') ? Q.try : Q.read} /></Link>}</div>
             </details>
           </li>

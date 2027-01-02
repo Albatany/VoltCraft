@@ -2,13 +2,14 @@ import type { Figure, Sim } from '../curriculum/types';
 import { LIFT, type Lift, type LiveView } from '../render/scene';
 import { IDLE, type Hw } from '../runtime/hw';
 import type { LabValue } from '../storage/workspace';
+import { share } from '../v2/spread';
 import type { BoardShape, PartShape } from './boards';
 import { Solid, type Box3, type Mesh, type V3 } from './solid';
 import { calmly, ISO, Space, type Pad } from './space';
 import { ease, heat, rgbOf } from './tint';
 import type { Body, Dot, Look } from './view';
 
-type Layer = Lift | 'copper' | 'mask' | 'core';
+type Layer = Lift | 'copper' | 'mask' | 'silk' | 'core';
 /** Everything one picture of a device is made of. The bench reads it from its stores, the guide makes up its own. */
 export interface Shot {
   placed: readonly string[];
@@ -41,6 +42,8 @@ const SOOT = [0.145, 0.157, 0.176] as const;
 export abstract class Model {
   readonly space: Space;
   protected slots: Slot[] = [];
+  /** How far the layers of an opened board are pulled apart, from 0 to 1. */
+  private spread = 1;
   private e = 0;
   private raw = 0;
   private plug: number | null = null;
@@ -65,13 +68,14 @@ export abstract class Model {
   /** The side a device is usually drawn from. */
   get yaw() { return Math.PI / 4 - (Math.PI / 2) * this.fig.board.rot; }
   private get up() { return 1 / this.fig.board.scale; }
-  private lift(l: Lift | 'copper' | 'mask') { return LIFT[l] * this.up; }
-  private whole(open: boolean): Box3 { const { lo, hi } = this.shape.box; return open ? { lo, hi: [hi[0], hi[1], Math.max(hi[2], this.lift('top') + 8)] } : { lo, hi }; }
+  private lift(l: Lift | 'copper' | 'mask' | 'silk') { return LIFT[l] * this.up * share(l, this.spread); }
+  private whole(open: boolean): Box3 { const { lo, hi } = this.shape.box; return open ? { lo, hi: [hi[0], hi[1], Math.max(hi[2], LIFT.top * this.up + 8)] } : { lo, hi }; }
   /** Shows all of it, from the side it is usually drawn. */
   home(ms = 420) {
     const open = this.read().open === true, p = this.pad();
     this.space.fit(this.whole(open), { ms, most: 22, yaw: this.yaw, pitch: ISO.pitch, pad: open ? { ...p, r: (p.r ?? 24) + (this.space.w < 520 ? 96 : 150) } : p });
   }
+  pull(spread: number) { this.spread = spread; this.space.wake(); }
   private part(id: string) { return this.shape.parts.find((x) => x.id === id); }
   /** Where a part's label belongs. */
   tip(id: string): V3 | null { const p = this.part(id); return p ? [p.tip[0], p.tip[1], p.tip[2] + this.rise(p)] : null; }
@@ -130,10 +134,13 @@ export abstract class Model {
     const layer = (n: Layer) => ({ mark: s.layer === n ? 1 : undefined });
     if (shape.under) add(shape.under, null);
     add(shape.core, { layer: 'core' }, { tint: cold, ...layer('core') });
-    if (apart) add(shape.copper, { layer: 'copper' }, { z: this.lift('copper') * this.e, shade: false, ...layer('copper') });
+    const gap = this.lift('copper') * this.e;
+    // Lying right under the mask it would only shimmer through.
+    if (apart && gap > 0.02) add(shape.copper, { layer: 'copper' }, { z: gap, shade: false, ...layer('copper') });
     const mz = this.lift('mask') * this.e;
     add(shape.mask, { layer: 'mask' }, { z: mz, tint: cold, shade: apart, ...layer('mask') });
     if (!s.thermal) add(s.usb && s.alive ? shape.lit : shape.dim, { layer: 'mask' }, { z: mz, shade: false });
+    if (shape.silk) add(shape.silk, { layer: 'silk' }, { z: this.lift('silk') * this.e, tint: cold, shade: false, ...layer('silk') });
     if (plug > 0) { const [x, y] = fig.board.plug.dir, far = (1 - ease(plug)) * 42; add(shape.cable, null, { x: x * far, y: y * far, ghost: plug < 0.35 }); }
     if (s.labels && !apart) add(shape.dims, null, { shade: false });
 

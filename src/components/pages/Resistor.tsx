@@ -10,7 +10,7 @@ export function Resistor({ bands, says, by, name }: { bands: readonly Band[]; sa
       <path className="line" d={`${curvePath([[44, 52], [70, 51], [98, 52]], 3, 0.45, false)}${curvePath([[262, 52], [290, 53], [316, 52]], 4, 0.45, false)}`} />
       <path className="body" d={curvePath(BODY, 40, 0.45, true)} />
       {bands.map((b, i) => { const end = i === 0 || i === 3; return <rect key={i} className="stripe" x={X[i] - 6} y={end ? 32 : 38} width="12" height={end ? 40 : 28} fill={BAND_HEX[b]} />; })}
-      {says?.map((s, i) => <g key={i}><path className="lead" d={`M${X[i]} 80V94`} /><text x={X[i]} y="111" textAnchor="middle">{s}</text></g>)}
+      {says?.map((s, i) => <g key={i}><path className="lead-line" d={`M${X[i]} 80V94`} /><text x={X[i]} y="111" textAnchor="middle">{s}</text></g>)}
     </svg>
   );
 }

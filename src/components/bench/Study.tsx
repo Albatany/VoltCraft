@@ -9,7 +9,7 @@ import { LabView } from '../labs/LabView';
 import { Icon } from '../ui/Icon';
 import { T } from '../ui/T';
 import { Controls, Readings } from './Controls';
-import { LAYERS } from './layers';
+import { DEEP } from '@/lib/v2/layers';
 
 /** What the visitor just tapped: a part, or a layer of the exploded board. */
 function Inspector({ fig }: { fig: Figure }) {
@@ -18,7 +18,7 @@ function Inspector({ fig }: { fig: Figure }) {
   const placed = useBench(fig, (b) => sel !== null && b.placed.includes(sel));
   const loose = useBench(fig, (b) => sel !== null && unsoldered(fig, b).includes(sel));
   const track = useSession((s) => fig.id === 'arena' && s.arena === 'track');
-  const l = LAYERS.find((x) => x.id === layer);
+  const l = DEEP.find((x) => x.id === layer);
   const p = sel ? fig.parts[sel] : null;
   if (l) return <div className="inspect" aria-live="polite"><h3><T t={l.name} /></h3><p><T t={l.text} /></p></div>;
   // On the race track there is no part to tap.

@@ -82,7 +82,7 @@ export interface Scene {
 
 export const THICK = 1.6;
 /** Exploded-view height per layer in mm of board scale, tuned at 8 px per mm. */
-export const LIFT: Record<Lift | 'copper' | 'mask', number> = { copper: 70, mask: 140, smd: 205, th: 270, top: 345, off: 0 };
+export const LIFT: Record<Lift | 'copper' | 'mask' | 'silk', number> = { copper: 70, mask: 140, silk: 172, smd: 205, th: 270, top: 345, off: 0 };
 
 /** Screen points a mark covers. Text is skipped. */
 const reach = (marks: readonly Mark[]): P2[] => marks.flatMap((m) => (m.g === 'text' ? [] : m.g === 'hatch' ? [...m.q] : [...m.p]));

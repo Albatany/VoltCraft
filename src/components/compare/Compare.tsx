@@ -73,7 +73,7 @@ export function Compare() {
                 <tr key={l.id} role="row" data-same={l.same || undefined}>
                   <th role="rowheader" scope="row"><T t={r.name} />{r.hint && <small><T t={r.hint} /></small>}</th>
                   {l.same ? <td role="cell" colSpan={n}><T t={l.cells[0]!} /></td> : l.cells.map((c, i) => (
-                    <td key={ids[i]} role="cell" data-none={!c || undefined}>{c ? <T t={c} /> : <span className="vh"><T t={C.none} /></span>}{l.bars && <i className="bar" style={{ '--share': l.bars[i] } as React.CSSProperties} aria-hidden="true" />}</td>
+                    <td key={ids[i]} role="cell" data-none={!c || undefined}>{c ? <T t={c} /> : <span className="vh"><T t={C.none} /></span>}{l.bars && <i className="cmp-share" style={{ '--share': l.bars[i] } as React.CSSProperties} aria-hidden="true" />}</td>
                   ))}
                 </tr>
               );

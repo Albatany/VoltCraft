@@ -8,6 +8,7 @@ import { fill, type L10n } from '@/lib/i18n/types';
 import { UI } from '@/lib/i18n/ui';
 import { COPYRIGHT, NAV, type Place } from '@/lib/site';
 import { door, note, prefer, setLang, setTheme, useLang, useText, useTheme, useWs, ws } from '@/lib/workbench/state';
+import { v2, type Panel } from '@/lib/v2/store';
 import { Flag } from '../ui/Flag';
 import { Icon, type IconName } from '../ui/Icon';
 import { Switch } from '../ui/Range';
@@ -56,6 +57,8 @@ export function Menu() {
     shut();
     if (path === '/' && door.open) { e.preventDefault(); door.open(id, projects); }
   };
+  /** A panel of its own takes over, so the menu steps aside first. */
+  const panel = (id: Panel) => () => { shut(); v2.set({ panel: id }); };
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const places = (group: Place['group']) => <ul>{NAV.filter((n) => n.group === group).map((n) => <li key={n.href}><Link href={n.href} aria-current={path === n.href ? 'page' : undefined}><Row icon={ICONS[n.href]} name={n.short ?? n.label} hint={n.hint} /></Link></li>)}</ul>;
   const part = (title: L10n, children: ReactNode) => <section><h3><T t={title} /></h3>{children}</section>;
@@ -75,10 +78,13 @@ export function Menu() {
               <div className="sets quick"><Langs /><Switch on={theme === 'dark'} set={(v) => setTheme(v ? 'dark' : 'light')}><T t={UI.dark} /></Switch></div>
               {part(UI.doWhat, (
                 <ul>
+                  <li><button type="button" onClick={panel('find')}><Row icon="search" name={UI.findAny} hint={UI.findHint} /></button></li>
                   <li><Link href="/" aria-current={here === 'sandbox' ? 'page' : undefined} onClick={go('sandbox')}><Row icon="bench" name={UI.build} hint={UI.buildHint} /></Link></li>
                   <li><button type="button" onClick={() => setView('devices')}><Row icon="chip" name={UI.devices} hint={fill(UI.devicesHint, { n: DEVICES.length })} more /></button></li>
                   <li><Link href="/?projects=1" onClick={go('sandbox', true)}><Row icon="pack" name={UI.projects} hint={UI.projectsHint} /></Link></li>
                   <li><Link href="/?fig=arena" aria-current={here === 'arena' ? 'page' : undefined} onClick={go('arena')}><Row icon="flag" name={UI.arena} hint={UI.arenaHint} /></Link></li>
+                  <li><button type="button" onClick={panel('puzzles')}><Row icon="puzzle" name={UI.puzzles} hint={UI.puzzlesHint} /></button></li>
+                  <li><button type="button" onClick={panel('paper')}><Row icon="award" name={UI.paper} hint={UI.paperHint} /></button></li>
                 </ul>
               ))}
               {part(UI.curious, places('learn'))}

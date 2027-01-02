@@ -25,6 +25,6 @@ export function tease(cause: Cause, tip: L10n | null = null, burnt = 0): boolean
   const now = performance.now();
   if (now - last < GAP && !mark) return true;
   last = now;
-  note.set({ egg: { n: ++n, line: mark ? MILESTONES[mark] : draw(cause), tip, count: burnt ? count : 0, scorched: !['huge', 'many', 'code', 'crash', 'night', 'owl', 'lost'].includes(cause) } });
+  note.set({ egg: { n: ++n, line: mark ? MILESTONES[mark] : draw(cause), tip: w.aside ? null : tip, count: burnt ? count : 0, scorched: !['huge', 'many', 'code', 'crash', 'night', 'owl', 'lost'].includes(cause) } });
   return true;
 }

@@ -60,6 +60,7 @@ export const UI = {
 
   // Session
   expired: L('Sesi lama (>48 jam tidak aktif) direset otomatis ke meja kerja baru', 'Previous session (>48h inactive) was automatically reset to a fresh bench'),
+  cleared: L('Situsnya baru saja diperbarui, jadi mejamu dimulai dari kosong lagi', 'The site has just been updated, so your table starts out empty again'),
   corrupt: L('Data sesi lama tidak terbaca, jadi kamu mulai dari meja kerja baru', 'The saved session could not be read, so you start with a fresh bench'),
   saved: L('Tersimpan di perangkat ini', 'Saved on this device'),
   saving: L('Menyimpan', 'Saving'),
@@ -231,7 +232,10 @@ export const UI = {
 
   // Code lab
   sketch: L('Sketsa', 'Sketch'),
-  mySketch: L('Sketsa buatanku', 'My sketch'),
+  mySketch: L('Sketsa buatanku', 'My sketch'), fromBlocks: L('Sketsa dari blok', 'Sketch from blocks'),
+  findAny: L('Cari apa saja', 'Find anything'), findHint: L('Alat, komponen, nilai resistor, atau perintah', 'Devices, parts, resistor values or commands'),
+  puzzles: L('Teka-teki', 'Puzzles'), puzzlesHint: L('Sepuluh rangkaian rusak minta diperbaiki', 'Ten broken circuits want to be fixed'), puzzlesDone: L('{n} dari {all} rangkaian rusak sudah beres', '{n} of {all} broken circuits fixed'),
+  paper: L('Sertifikat lab', 'Lab certificate'), paperDone: L('{n} dari {all} bagian selesai', '{n} of {all} parts finished'), paperSee: L('Lihat sertifikat lab', 'See the lab certificate'), paperHint: L('Tujuh bagian lab, satu lembar blueprint', 'Seven parts of the lab on one blueprint'), cpp: L('Kode C++', 'C++ code'), visual: L('Blok Visual', 'Visual blocks'),
   myProgram: L('Program buatanku', 'My program'),
   editor: L('Kode sketsa', 'Sketch code'),
   editorHelp: L('Tekan Escape lalu Tab untuk keluar dari editor', 'Press Escape, then Tab, to leave the editor'),

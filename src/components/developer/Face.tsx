@@ -42,7 +42,7 @@ export function Face() {
     if (all && document.activeElement === document.body) chat.current!.querySelector('a')!.focus({ preventScroll: true });
   }, [said, all]);
   return (
-    <div className="face">
+    <div className="face-box">
       <button ref={me} type="button" className="face-photo" aria-expanded={open} aria-haspopup="dialog" onClick={next}><Image src={photo} alt={MAKER} sizes="(max-width: 767px) 260px, 340px" quality={90} priority /></button>
       <div aria-live="polite">
         {open && (
@@ -53,7 +53,7 @@ export function Face() {
           </div>
         )}
       </div>
-      {paper.length > 0 && <div className="paper" aria-hidden="true">{paper.map((s, i) => <i key={i} style={s} />)}</div>}
+      {paper.length > 0 && <div className="scraps" aria-hidden="true">{paper.map((s, i) => <i key={i} style={s} />)}</div>}
       <a className="whole" href={photo.src} target="_blank" rel="noopener"><T t={ME.whole} /></a>
     </div>
   );

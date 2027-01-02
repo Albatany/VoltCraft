@@ -114,6 +114,8 @@ export class Space {
   }
   /** Somebody has moved the camera since the last fit. */
   get moved() { return this.free; }
+  /** Lends the pointer to something else, which keeps whatever it does not answer itself. Returns the way to give it back. */
+  lend(h: Hands): () => void { const was = this.hands; this.hands = { ...was, ...h }; return () => { this.hands = was; this.canvas.style.cursor = ''; }; }
   setFont(font: string) { this.view.setFont(font); this.wake(); }
   destroy() { cancelAnimationFrame(this.raf); this.raf = -1; this.off.forEach((f) => f()); this.view.free(); }
 

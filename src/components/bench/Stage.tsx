@@ -17,7 +17,7 @@ import { Ink, InkG, place, type Frame } from './Ink';
 import { useCamera } from './useCamera';
 import { Zoom } from './Zoom';
 
-const RANK: Record<Layer, number> = { core: 0, copper: 1, mask: 2, off: 3, smd: 4, th: 5, top: 6 };
+const RANK: Record<Layer, number> = { core: 0, copper: 1, mask: 2, silk: 2, off: 3, smd: 4, th: 5, top: 6 };
 const lift = (l: Layer): CSSProperties => ({ '--raise': l === 'core' ? 0 : LIFT[l] }) as CSSProperties;
 
 function useView(f: Figure, on: boolean) {

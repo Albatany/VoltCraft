@@ -1,7 +1,7 @@
 import { L, type L10n } from './i18n/types';
 
 /** What the keyboard can do. Only keys people know from other programs, and none that a browser needs itself. */
-export type KeyId = 'undo' | 'redo' | 'remove' | 'copy' | 'paste' | 'move' | 'turn' | 'cancel' | 'search' | 'wire' | 'aim' | 'pick' | 'look' | 'slide' | 'zoom' | 'all' | 'run' | 'indent' | 'leave';
+export type KeyId = 'find' | 'undo' | 'redo' | 'remove' | 'copy' | 'paste' | 'move' | 'turn' | 'cancel' | 'search' | 'wire' | 'aim' | 'pick' | 'look' | 'slide' | 'zoom' | 'all' | 'run' | 'indent' | 'leave';
 export type KeyGroup = 'build' | 'wires' | 'view' | 'code';
 export interface Key { id: KeyId; at: KeyGroup; /** Combinations written like `Ctrl+Z`, each of them enough by itself. */ keys: readonly string[]; name: L10n; mouse: L10n; touch: L10n }
 
@@ -21,6 +21,7 @@ export const KEYS: readonly Key[] = [
   { id: 'aim', at: 'wires', keys: ARROWS, name: L('Berpindah dari lubang ke lubang', 'Go from hole to hole'), mouse: L('Arahkan tetikus, kaca pembesarnya muncul sendiri', 'Point at it, and a magnifier shows up by itself'), touch: L('Geser jarimu, kaca pembesarnya ikut', 'Slide your finger, and the magnifier follows') },
   { id: 'pick', at: 'wires', keys: ['Enter', ' '], name: L('Mencolokkan ujungnya', 'Plug the end in'), mouse: L('Klik lubangnya', 'Click the hole'), touch: L('Lepas jarimu', 'Let go') },
 
+  { id: 'find', at: 'view', keys: ['Ctrl+K'], name: L('Mencari apa saja, dari halaman mana pun', 'Find anything, from any page'), mouse: L('Klik Cari apa saja di daftar samping', 'Click Find anything in the list beside the bench'), touch: L('Buka menu, lalu ketuk Cari apa saja', 'Open the menu, then tap Find anything') },
   { id: 'look', at: 'view', keys: ARROWS, name: L('Memutar meja, kalau tidak ada yang dipilih', 'Turn the table, while nothing is selected'), mouse: L('Seret dari bagian yang kosong', 'Drag from an empty spot'), touch: L('Geser satu jari', 'Slide one finger') },
   { id: 'slide', at: 'view', keys: ARROWS.map((k) => `Shift+${k}`), name: L('Menggeser pandangan', 'Move the view'), mouse: L('Seret dengan tombol kanan', 'Drag with the right button'), touch: L('Geser dua jari', 'Slide two fingers') },
   { id: 'zoom', at: 'view', keys: ['+', '-'], name: L('Memperbesar dan memperkecil', 'Zoom in and out'), mouse: L('Tahan Ctrl sambil memutar roda gulir', 'Hold Ctrl and turn the scroll wheel'), touch: L('Cubit dengan dua jari', 'Pinch with two fingers') },

@@ -1,6 +1,7 @@
 import type { Figure } from '../curriculum/types';
 import { faultOf, placePart, placeSmd } from '../workbench/bench';
 import { benchOf, labOf, live, session, ws } from '../workbench/state';
+import { layerAt, within } from '../v2/spread';
 import type { BoardShape } from './boards';
 import { lookNow } from './look';
 import { Model, type Shot, type Slot } from './model';
@@ -17,7 +18,7 @@ export class FigureScene extends Model {
     super(el, canvas, fig, shape, font, pad, lookNow);
     this.space.hands = {
       tap: (t) => this.tap(t.ray, t.type === 'mouse' ? 0 : 1.6),
-      hover: (t) => { const s = t && this.at(t.ray, 0); const id = s && ('part' in s ? s.part : 'ghost' in s ? s.ghost : null); if (id !== this.over) { this.over = id; canvas.style.cursor = id ? 'pointer' : ''; this.space.wake(); } },
+      hover: (t) => { const s = t && this.at(t.ray, 0); const id = s && ('part' in s ? s.part : 'ghost' in s ? s.ghost : null); if (id !== this.over) { this.over = id; this.space.wake(); } canvas.style.cursor = id || (t && this.under(t.ray)) ? 'pointer' : ''; },
     };
     this.off = [ws, session, live].map((s) => s.sub(() => this.space.wake()));
     this.home(0);
@@ -35,9 +36,15 @@ export class FigureScene extends Model {
     const s = hit && this.slots[hit.i];
     return s && !('layer' in s) ? s : null;
   }
+  /** Bare layer of an opened board under a line of sight. */
+  private under(r: Ray) {
+    if (!session.get().exploded) return null;
+    return layerAt(r, (['silk', 'mask', 'copper', 'core'] as const).filter((l) => l !== 'silk' || this.shape.silk).map((l) => [l, this.edge(l)[2]] as const), (x, y) => within(this.shape.outline, x, y));
+  }
   private tap(r: Ray, grow: number) {
-    const s = this.at(r, grow);
-    if (!s) { if (session.get().sel) session.set({ sel: null }); return; }
+    const s = this.at(r, grow), deep = s ? null : this.under(r);
+    if (deep) { session.set({ layer: session.get().layer === deep ? null : deep, sel: null, deck: 'study' }); return; }
+    if (!s) { if (session.get().sel || session.get().layer) session.set({ sel: null, layer: null }); return; }
     if ('ghost' in s) { if (this.fig.board.parts[s.ghost].lift === 'smd') void placeSmd(); else placePart(s.ghost); return; }
     if ('part' in s) { const { sel, deck } = session.get(); session.set({ sel: sel === s.part ? null : s.part, layer: null, deck: deck === 'fault' ? 'fault' : 'study' }); }
   }

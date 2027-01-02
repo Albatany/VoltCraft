@@ -10,7 +10,8 @@
     "start": "node node_modules/next/dist/bin/next start",
     "lint": "node node_modules/eslint/bin/eslint.js . --max-warnings 0",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
-    "test": "node node_modules/vitest/vitest.mjs run"
+    "test": "node node_modules/vitest/vitest.mjs run",
+    "deploy:bersih": "node scripts/deploy.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

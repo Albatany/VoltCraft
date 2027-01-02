@@ -6,10 +6,10 @@ import { useText } from '@/lib/workbench/state';
 import { T } from '../ui/T';
 import { highlight } from './highlight';
 
-interface Props { /** Python, where the space in front of a line is part of the code. */ py?: boolean; code: string; onCode: (s: string) => void; diags: readonly Diag[]; stopped?: number; locked?: boolean; goto?: { line: number; n: number } | null }
+interface Props { /** Python, where the space in front of a line is part of the code. */ py?: boolean; code: string; onCode: (s: string) => void; diags: readonly Diag[]; stopped?: number; locked?: boolean; goto?: { line: number; n: number } | null; /** Lines that belong to what was tapped on the board. */ lit?: readonly number[] }
 
 /** A plain text area over a coloured copy of itself, so typing, undo and screen readers all behave. */
-export function Editor({ py = false, code, onCode, diags, stopped, locked, goto }: Props) {
+export function Editor({ py = false, code, onCode, diags, stopped, locked, goto, lit }: Props) {
   const text = useText();
   const help = useId();
   const area = useRef<HTMLTextAreaElement>(null);
@@ -68,6 +68,7 @@ export function Editor({ py = false, code, onCode, diags, stopped, locked, goto 
       <div className="sheet">
         <ol aria-hidden="true">{lines.map((_, i) => <li key={i} data-m={marks.get(i + 1)}>{i + 1}</li>)}</ol>
         <div className="paper">
+          {lit?.map((n) => <i key={n} className="v2-lit" style={{ '--n': n } as CSSProperties} />)}
           <pre aria-hidden="true">{bits.map((b, i) => (b.k ? <span key={i} className={b.k}>{b.s}</span> : b.s))}{'\n'}</pre>
           <textarea ref={area} value={code} readOnly={locked} wrap="off" spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" aria-label={text(UI.editor)} aria-describedby={help} onChange={(e) => onCode(e.target.value)} onKeyDown={key} onBlur={() => { leaving.current = false; }} />
         </div>

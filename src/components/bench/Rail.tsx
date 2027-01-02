@@ -11,6 +11,7 @@ import { prefer, session, useSession, useText, useWs } from '@/lib/workbench/sta
 import { Saved } from '../shell/Saved';
 import { Icon, type IconName } from '../ui/Icon';
 import { T } from '../ui/T';
+import { FindDoor, PaperDoor, PuzzleDoor } from '../v2/Doors';
 
 const warm = (id: Meta['id']) => { if (id !== 'sandbox') { void loadFigure(id).catch(() => {}); void import('./Device').catch(() => {}); } };
 function Entry({ m, icon }: { m: Meta; icon?: IconName }) {
@@ -31,9 +32,11 @@ function Entry({ m, icon }: { m: Meta; icon?: IconName }) {
 function Index() {
   return (
     <>
-      <ul className="index modes"><li><Entry m={metaOf('sandbox')} icon="bench" /></li><li><Entry m={metaOf('arena')} icon="flag" /></li></ul>
+      <FindDoor />
+      <ul className="index modes"><li><Entry m={metaOf('sandbox')} icon="bench" /></li><li><Entry m={metaOf('arena')} icon="flag" /></li><li><PuzzleDoor /></li></ul>
       <h2 className="index-h"><T t={UI.index} /></h2>
       <ol className="index">{DEVICES.map((m) => <li key={m.id}><Entry m={m} /></li>)}</ol>
+      <PaperDoor />
     </>
   );
 }

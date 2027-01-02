@@ -6,6 +6,7 @@ import { Ld } from '@/components/pages/Ld';
 import { Pic } from '@/components/pages/Pic';
 import { Say } from '@/components/pages/Say';
 import { Bi } from '@/components/ui/Bi';
+import { PaperButton } from '@/components/v2/Doors';
 import { Icon } from '@/components/ui/Icon';
 import { DEVICES } from '@/lib/curriculum/meta';
 import { GUIDE } from '@/lib/i18n/guide';
@@ -46,10 +47,11 @@ export default function Ukm() {
           <i /><i /><i /><i />
           <ol>{DEVICES.map((m, i) => (
             <li key={m.id} style={route(i)} data-turn5={i % 5 === 4 && i < DEVICES.length - 1 ? (Math.floor(i / 5) % 2 ? 'l' : 'r') : undefined} data-turn3={i % 3 === 2 && i < DEVICES.length - 1 ? (Math.floor(i / 3) % 2 ? 'l' : 'r') : undefined}>
-              <Link href={`/?fig=${m.id}`} prefetch={false}><b className="pad">{m.no}</b><span><Bi t={m.track} /></span><b><Bi t={m.name} /></b></Link>
+              <Link href={`/?fig=${m.id}`} prefetch={false}><b className="pad-no">{m.no}</b><span><Bi t={m.track} /></span><b><Bi t={m.name} /></b></Link>
             </li>
           ))}</ol>
         </div>
+        <p><PaperButton /></p>
       </section>
 
       <section className="topic twin" aria-labelledby="race">

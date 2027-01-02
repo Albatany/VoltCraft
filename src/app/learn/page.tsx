@@ -55,7 +55,7 @@ export default function Learn() {
       <Part id="bands" name={K.heads.bands} text={K.bands.text}>
         <div className="twin">
           <Example />
-          <table className="table bands">
+          <table className="table band-table">
             <thead><tr>{K.bands.cols.map((c, i) => <th key={i} scope="col"><Bi t={c} /></th>)}</tr></thead>
             <tbody>{BANDS.map((b, i) => (
               <tr key={b} data-find=""><th scope="row"><i style={{ background: BAND_HEX[b] }} /><Bi t={big(LAB.hues[b])} /></th><td>{i < 10 ? i : ''}</td><td><Bi t={comma(times(b))} /></td><td>{TOLERANCE[b] === undefined ? '' : <Bi t={comma(`±${TOLERANCE[b]}%`)} />}</td></tr>
@@ -82,10 +82,10 @@ export default function Learn() {
         <div className="bins">{BINS.map(([c, kinds]) => (
           <div key={c} data-group="">
             <h3><Bi t={CAT_NAMES[c]} /></h3>
-            <ul className="goods">{kinds.map((k) => (
+            <ul className="kind-list">{kinds.map((k) => (
               <li key={k.id} data-find=""><Link href={`/?part=${k.id}`} prefetch={false}>
                 <Thumb id={k.id} /><b><Bi t={k.name} /></b><span><Bi t={k.text} /></span>
-                {k.legs.length > 2 && k.legs.length < 9 && <span className="legs"><Bi t={K.legs} /> {k.legs.map(label).join(', ')}</span>}
+                {k.legs.length > 2 && k.legs.length < 9 && <span className="kind-legs"><Bi t={K.legs} /> {k.legs.map(label).join(', ')}</span>}
               </Link></li>
             ))}</ul>
           </div>

@@ -2,6 +2,7 @@ import { PCB_COLORS, type PcbColor, type Theme } from '../render/palette';
 import type { Lang } from '../i18n/types';
 import { BODY, BUILD, GAINS, TUNE, type Body, type Gains, type TrackId } from '../physics/robot';
 import { FIGURE_IDS, type FigureId } from '../curriculum/ids';
+import { outdated, tidyBlocks, tidyV2, type BlocksV2, type SaveV2 } from '../v2/save';
 
 export const KEY = 'voltcraft:v1';
 /** 48 hours of inactivity. */
@@ -11,7 +12,7 @@ export type LabValue = number | string | boolean;
 export const MISSIONS = ['build', 'solder', 'power', 'code', 'break'] as const;
 export type Mission = (typeof MISSIONS)[number];
 
-export interface BenchSave {
+export interface BenchSave extends BlocksV2 {
   placed: string[];
   soldered: string[];
   usb: boolean;
@@ -53,7 +54,7 @@ export type Look = 'ink' | 'real';
 /** `auto` watches how fast the table is drawn, the other two decide it once and for all. */
 export const QUALITIES = ['auto', 'high', 'light'] as const;
 export type Quality = (typeof QUALITIES)[number];
-export interface Workspace {
+export interface Workspace extends SaveV2 {
   version: 1;
   lastActiveAt: number;
   figure: FigureId;
@@ -109,6 +110,7 @@ export function cleanBench(v: unknown): BenchSave {
     ...(typeof b.code === 'string' ? { code: b.code.slice(0, 40_000) } : {}),
     ...(typeof b.py === 'string' ? { py: b.py.slice(0, 40_000) } : {}),
     lab: values(b.lab), done: MISSIONS.filter((m) => Array.isArray(b.done) && b.done.includes(m)),
+    ...tidyBlocks(b),
   };
 }
 /** A hole such as `2e12`, or a terminal such as `uno1.D13`, `uno1.A4~SDA` or `volt251.X1~+`. */
@@ -151,21 +153,25 @@ export function clean(v: unknown, now: number): Workspace | null {
     labels: bool(w.labels, d.labels), thermal: bool(w.thermal, d.thermal), lofi: bool(w.lofi, false), coach: bool(w.coach, true), jokes: bool(w.jokes, true), booms: Math.floor(num(w.booms, 0, 1e6, 0)),
     // These two are choices, see below.
     effects: d.effects, rail: d.rail,
+    ...tidyV2(w, { bench: cleanBench, sandbox: cleanSandbox }),
   };
 }
 
-export type LoadResult = { workspace: Workspace; status: 'new' | 'restored' | 'expired' | 'corrupt' };
+export type LoadResult = { workspace: Workspace; status: 'new' | 'restored' | 'expired' | 'corrupt' | 'cleared' };
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-/** Reads the cache, purging it when it is older than 48 hours or cannot be understood. */
-export function load(store: Store, now: number): LoadResult {
+/** Reads the cache, purging it when it is older than 48 hours or cannot be understood. `gen` also purges what an older deploy has written. */
+export function load(store: Store, now: number, gen = 0): LoadResult {
   let raw: string | null = null;
   try { raw = store.getItem(KEY); } catch { return { workspace: fresh(now), status: 'new' }; }
   if (raw === null) return { workspace: fresh(now), status: 'new' };
-  let w: Workspace | null = null;
-  try { w = clean(JSON.parse(raw), now); } catch { w = null; }
-  if (w && !expired(w, now)) return { workspace: w, status: 'restored' };
+  let w: Workspace | null = null, old = false;
+  try { const v: unknown = JSON.parse(raw); w = clean(v, now); old = outdated(v, gen); } catch { w = null; }
+  const late = w !== null && expired(w, now);
+  if (w && !late && !old) return { workspace: w, status: 'restored' };
   try { store.removeItem(KEY); } catch { /* storage may be read-only in private mode */ }
+  // Language and light or dark never broke anything, so they stay when a deploy asks for a clean table.
+  if (w && !late) return { workspace: { ...fresh(now), theme: w.theme, lang: w.lang }, status: 'cleared' };
   return { workspace: fresh(now), status: w ? 'expired' : 'corrupt' };
 }
 /** False when the browser refuses, for example when storage is full or blocked. */

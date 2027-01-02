@@ -80,6 +80,8 @@ export interface Ageing extends Common {
 export interface Feeling extends Common {
   /** Controller pin on a leg. */
   on: (leg: string) => number | null;
+  /** Ohms of the resistor that pulls a leg up to something high, or null without one. */
+  lift: (leg: string) => number | null;
   inputs: Record<string, number>;
   wiring: Wiring;
   bus: (address: number, volts: number) => void;

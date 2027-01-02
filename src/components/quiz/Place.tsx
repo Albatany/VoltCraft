@@ -74,7 +74,7 @@ export function Place({ q, help, over, solve, at, onAnswer }: Playing<'slots', P
       {!over && <p className="how-to"><T t={Q.slotsHow} /></p>}
       {goal.is === 'plan' ? <div className="plan" style={{ '--n': n } as React.CSSProperties}>{q.slots.map((_, i) => slot(i))}</div>
         : goal.is === 'loop' ? (
-          <div className="ring">
+          <div className="q-ring">
             <div className="cell" aria-hidden="true"><b>+</b><span><T t={local(`${goal.volts} V`)} /></span><b>−</b></div>
             {q.slots.map((_, i) => slot(i))}
           </div>

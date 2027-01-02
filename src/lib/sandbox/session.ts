@@ -12,6 +12,7 @@ import type { LedColor } from '../physics/ratings';
 import { forLed } from '../physics/resistor';
 import type { LabValue, SandboxPart, SandboxSave } from '../storage/workspace';
 import { store, useStore } from '../store';
+import { comeBack } from '../v2/aside';
 import { calm, feed, hwNow, launch, stop } from '../workbench/bench';
 import { tease } from '../workbench/egg';
 import { benchOf, codeOf, EASY_SKETCH, langNow, live, MINE, onReplace, patchBench, session, sketchId, speaksPython, toast, useBench, useWs, withSketch, ws, type Status, type Step } from '../workbench/state';
@@ -145,8 +146,15 @@ function crowded(parts: readonly SandboxPart[]) {
 }
 /** A message in burning letters is on the board, so the usual jokes wait until it is over. */
 let party = false;
+/** A puzzle makes way for whatever is opened, and undo brings back the visitor's own build instead of the puzzle. */
+function makeWay(): boolean {
+  const own = comeBack(ws.get());
+  if (own) { past.length = future.length = 0; ws.set(own); }
+  return own !== null;
+}
 /** Swaps the whole bench for another one, which can be undone. */
 function lay(parts: SandboxPart[], boards: Slab[], probes: readonly (Hole | null)[] = []) {
+  makeWay();
   const old = new Set(saved().parts.map((p) => p.id + p.at.join() + p.on?.join()));
   party = false;
   stop();
@@ -156,6 +164,8 @@ function lay(parts: SandboxPart[], boards: Slab[], probes: readonly (Hole | null
   session.set({ sel: null, fault: null, fresh: parts.filter((p) => !old.has(p.id + p.at.join() + p.on?.join())).map((p) => p.id) });
 }
 
+/** Takes over a bench that was worked out somewhere else, such as by the blocks. It can be undone like any other step. */
+export function bring(b: Bench, fresh: readonly string[]) { commit({ parts: b.parts, boards: b.boards }); session.set({ fresh, sel: null }); play('snap'); }
 /** Where something in hand would land, and whether it may. */
 export type Landing = { ok: boolean; at?: Hole[]; on?: [number, number, number]; slab?: Slab };
 /** Works out what happens when the thing in hand is let go at a point of the table. */
@@ -468,6 +478,8 @@ export function useRules(): Rule[] {
 export function build(rules: readonly Rule[] = unpack(labNow().rules)): boolean {
   const b = assemble(rules);
   if (!b) { toast(fill(EASY.noPins, { board: 'Uno' }), { bad: true }); play('error'); return false; }
+  // The rules were kept with the puzzle, so they move over to the bench that comes back.
+  if (makeWay()) patchBench(FIGURES.uno, { lab: { ...labNow(), rules: pack(rules), sketch: EASY_SKETCH } });
   const old = saved().parts;
   lay(b.parts.map((p) => { const q = old.find((x) => x.id === p.id && x.kind === p.kind); return q && p.kind !== 'led' && p.kind !== 'wire' ? { ...p, v: { ...p.v, ...q.v } } : p; }), b.boards);
   play('snap');

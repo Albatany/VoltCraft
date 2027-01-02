@@ -20,6 +20,8 @@ export interface BoardShape {
   core: Mesh;
   copper: Mesh;
   mask: Mesh;
+  /** What is printed on the mask. */
+  silk: Mesh | null;
   /** Tracks under the mask, without and with power. */
   dim: Mesh;
   lit: Mesh;
@@ -52,7 +54,8 @@ function* build(def: BoardDef): Generator<void, BoardShape> {
   yield;
   const copper = make((g) => { tracks(g, 'trace', 3); g.fresh(0.12); drills(g); });
   yield;
-  const mask = make((g) => { g.flat(outline, 0, { fill: 'mask.t' }); g.fresh(0.12); drills(g); def.silk?.(g); });
+  const mask = make((g) => { g.flat(outline, 0, { fill: 'mask.t' }); g.fresh(0.12); drills(g); });
+  const silk = def.silk ? make((g) => { g.fresh(0.2); def.silk!(g); }) : null;
   yield;
   const [dim, lit] = ['trace', 'amp'].map((c) => make((g) => { g.fresh(0.012); tracks(g, c, c === 'amp' ? 2.8 : 2.2); }));
   const under = def.under ? make((g) => def.under!(g)) : null;
@@ -104,7 +107,7 @@ function* build(def: BoardDef): Generator<void, BoardShape> {
   });
   const [ml, mt, mr, mb] = def.room ?? [0, 0, 0, 0];
   box = joinBox(box, { lo: [-ml, -mt, 0], hi: [L + mr, W + mb, 0] });
-  return { core, copper, mask, dim, lit, under, cable: lead, dims, empty, parts, outline, box, floor };
+  return { core, copper, mask, silk, dim, lit, under, cable: lead, dims, empty, parts, outline, box, floor };
 }
 const made = new WeakMap<BoardDef, Promise<BoardShape>>();
 /** Every shape of a board, built a little at a time and kept. */

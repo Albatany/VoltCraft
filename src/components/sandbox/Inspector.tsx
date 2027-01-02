@@ -16,7 +16,7 @@ import { isFull } from '@/lib/sandbox/table';
 import { Trace } from '@/lib/sandbox/trace';
 import { topVolts } from '@/lib/sandbox/volts';
 import type { SandboxPart } from '@/lib/storage/workspace';
-import { session, useSession, useText } from '@/lib/workbench/state';
+import { session, useSession, useText, useWs } from '@/lib/workbench/state';
 import { toDeck } from '../bench/Actions';
 import { Readings, Setting } from '../bench/Controls';
 import { Icon } from '../ui/Icon';
@@ -72,7 +72,7 @@ function Part({ p }: { p: SandboxPart }) {
   const k = KIND[p.kind];
   const parts = useSaved((s) => s.parts);
   const burnt = useBox(() => rig.of(p.id).burnt !== null);
-  const on = useBox(() => rig.usb);
+  const on = useBox(() => rig.usb), riddle = useWs((w) => w.aside !== undefined);
   const sample = useMemo(() => exampleFor(parts, 'en')?.parts.includes(p.id), [parts, p.id]);
   // Values move thirty times a second, so the text decides when to draw again.
   const list = useBox(() => (rig.usb ? readings(p).map((r) => `${r.label.id}\t${r.label.en}\t${r.value}\t${r.state ?? ''}`).join('\n') : ''));
@@ -86,8 +86,8 @@ function Part({ p }: { p: SandboxPart }) {
       {p.kind !== 'wire' && <p className="against"><Link href={`/compare?a=${p.kind}`} prefetch={false}><T t={BOX.against} /></Link></p>}
       {burnt && <><p className="alarm"><Icon n="warn" size={18} /><T t={BOX.isBurnt} /></p><button type="button" className="btn primary" onClick={() => { rig.renew(p.id); play('snap'); }}><Icon n="repair" size={18} /><T t={BOX.replace} /></button></>}
       <div className="row">
-        {canWire(p.kind) && <button type="button" className="btn" title={text(BOX.wireItHint)} onClick={() => autoWire(p.id)}><Icon n="wire" size={18} /><T t={BOX.wireIt} /></button>}
-        {sample && <button type="button" className="btn" onClick={() => { if (openExample()) toDeck('code'); }}><Icon n="code" size={18} /><T t={BOX.sample} /></button>}
+        {!riddle && canWire(p.kind) && <button type="button" className="btn" title={text(BOX.wireItHint)} onClick={() => autoWire(p.id)}><Icon n="wire" size={18} /><T t={BOX.wireIt} /></button>}
+        {!riddle && sample && <button type="button" className="btn" onClick={() => { if (openExample()) toDeck('code'); }}><Icon n="code" size={18} /><T t={BOX.sample} /></button>}
       </div>
       {k.set.length > 0 && <div className="settings">{k.set.map((c) => <Setting key={c.id} c={c} value={p.v[c.id]} onValue={(v) => adjust(p.id, { [c.id]: v })} />)}</div>}
       {world && <World p={p} />}

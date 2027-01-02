@@ -7,7 +7,8 @@ import { UI } from '@/lib/i18n/ui';
 import { isMcu } from '@/lib/sandbox/catalog';
 import { autoWire, clear, mcuOf, mount, power, probing, redo, repair, rig, run, solder, statusNow, stepNow, undo, useBox, usePower, useSaved } from '@/lib/sandbox/session';
 import { explode, stop } from '@/lib/workbench/bench';
-import { door, session, speaksPython, useSession, useText } from '@/lib/workbench/state';
+import { useV2 } from '@/lib/v2/store';
+import { door, session, speaksPython, useSession, useText, useWs } from '@/lib/workbench/state';
 import { Albatany } from '../albatany/Albatany';
 import { Actions, toDeck, type Act } from '../bench/Actions';
 import { Extras } from '../bench/Extras';
@@ -28,6 +29,7 @@ import '@/app/box.css';
 
 /** Neither is part of the first look, so both come a moment later and in pieces of their own. */
 const Panels = lazy(() => import('./Panels'));
+const Riddle = lazy(() => import('../v2/Riddle'));
 const Gallery = lazy(() => import('./Gallery').then((m) => ({ default: m.Gallery })));
 
 /** Undo, the tools, and nothing else, on the edge of a phone screen. */
@@ -60,6 +62,7 @@ export default function Sandbox() {
   const bin = useSheet('parts'), code = useSheet('decks');
   const aiming = useBox((b) => probing(b.tool));
   const hints = useHints();
+  const riddle = useWs((w) => w.aside !== undefined), whisper = useV2((s) => s.whisper);
   const gallery = useSession((s) => s.projects);
   const [asked, ask] = useState(false);
   if (gallery && !asked) ask(true);
@@ -101,13 +104,14 @@ export default function Sandbox() {
     <>
       <div className="desk">
         <Telemetry id="sandbox" count={save.parts.length} status={statusNow(save, now)} />
+        {riddle && <Suspense><Riddle /></Suspense>}
         <div className="bench box">
           <Sheet id="parts" title={BOX.parts} className="bin"><Suspense><Catalogue /></Suspense></Sheet>
           <Board onProjects={projects}>
             <Aim />
             <PartBar />
             <Side />
-            <Albatany hints={hints} onAct={act} />
+            <Albatany hints={riddle ? whisper : hints} onAct={act} />
           </Board>
           {(meter || scope) && <div className="tray" data-probing={aiming || undefined}>{meter && <Meter />}{scope && <Scope />}</div>}
           <Sheet id="tools" title={BOX.tools} className="gear">

@@ -16,9 +16,9 @@ import type { Playing } from './Round';
 /** What a question is about: a part, a resistor or a piece of code. */
 export function Look({ pic }: { pic: Picture }) {
   const lang = useOneLang();
-  if ('bands' in pic) return <div className="look reading"><Resistor bands={pic.bands} name={pic.bands.map((b) => LAB.hues[b][lang]).join(', ')} /></div>;
-  if ('part' in pic) return <div className="look"><Thumb id={pic.part} /></div>;
-  return <pre className="look snippet" tabIndex={0}>{highlight(pic.code, pic.py).map((b, i) => (b.k ? <span key={i} className={b.k}>{b.s}</span> : b.s))}</pre>;
+  if ('bands' in pic) return <div className="q-look reading"><Resistor bands={pic.bands} name={pic.bands.map((b) => LAB.hues[b][lang]).join(', ')} /></div>;
+  if ('part' in pic) return <div className="q-look"><Thumb id={pic.part} /></div>;
+  return <pre className="q-look snippet" tabIndex={0}>{highlight(pic.code, pic.py).map((b, i) => (b.k ? <span key={i} className={b.k}>{b.s}</span> : b.s))}</pre>;
 }
 /** Four answers, one of them right. */
 export function Choose({ q, help, over, onAnswer }: Playing<'choice', number>) {

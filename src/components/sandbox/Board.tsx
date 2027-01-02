@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { si } from '@/lib/format';
 import { BOX, CLIP_NOTES } from '@/lib/i18n/box';
 import { fill, type L10n } from '@/lib/i18n/types';
@@ -23,6 +23,8 @@ import { pinsInUse } from '@/lib/sandbox/trace';
 import { table } from './scene';
 import { press } from './useKeys';
 import { gripOf } from '@/lib/sandbox/table';
+
+const TableV2 = lazy(() => import('../v2/Table'));
 
 /** Name people know a hole or a pin by, with the part it belongs to. */
 export function placeName(h: Hole): L10n {
@@ -187,6 +189,7 @@ export function Board({ onProjects, children }: { onProjects: () => void; childr
           {exploded && !bare && <Layers sc={sc} />}
         </div>
       )}
+      {sc && <Suspense><TableV2 sc={sc} /></Suspense>}
       <Empty onProjects={onProjects} />
       {thermal && <p className="ramp"><span>25 °C</span><i aria-hidden="true" /><span>150 °C</span></p>}
       {!flat && <Views space={() => sc?.space ?? null} home={home} />}

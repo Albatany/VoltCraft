@@ -45,7 +45,7 @@ export function KeyBoard() {
   const show = (id: string) => set({ down: [], ids: KEYS.filter((k) => k.keys.some((c) => c === id || c.split('+').includes(id))).map((k) => k.id), any: true });
   return (
     <div ref={box} className="keyboard">
-      <div className="keys" role="group" aria-label={C.try.board.en}>
+      <div className="keycaps" role="group" aria-label={C.try.board.en}>
         {ROWS.map((row, i) => <div key={i}>{row.map(({ id, w }) => {
           const k = id.replace('~', ''), on = USED.has(k), props = { style: { flexGrow: w } as React.CSSProperties, 'data-down': now.down.includes(k) || undefined };
           return on ? <button key={id} type="button" {...props} onClick={() => show(k)}><Face k={k} mac={mac} /></button> : <span key={id} {...props} aria-hidden="true"><Face k={k} mac={mac} /></span>;

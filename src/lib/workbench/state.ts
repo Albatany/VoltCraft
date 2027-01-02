@@ -11,10 +11,12 @@ import { store, useStore } from '../store';
 import { choices, choose, expired, fresh, KEY, load, MISSIONS, save, type BenchSave, type Choices, type LabValue, type Mission, type Workspace } from '../storage/workspace';
 import type { Theme } from '../render/palette';
 import { UI } from '../i18n/ui';
+import { GENERATION } from '../v2/generation';
+import { KEPT, sweep } from '../v2/save';
 import { NO_PLOT, type Plot } from './serial';
 
 export type Deck = 'study' | 'code' | 'serial' | 'fault';
-export type Layer = Lift | 'copper' | 'mask' | 'core';
+export type Layer = Lift | 'copper' | 'mask' | 'silk' | 'core';
 export interface Session {
   /** Null while a figure loads, and for the breadboard. */
   figure: Figure | null;
@@ -112,6 +114,8 @@ export const setLab = (f: Figure, patch: Record<string, LabValue>) => patchBench
 export const MINE = 'mine';
 /** Sketch written by easy mode. */
 export const EASY_SKETCH = 'easy';
+/** Sketch written from visual blocks. */
+export const BLOCKS = 'blocks';
 /** A Raspberry Pi speaks Python, so its code and the choice of an example are kept apart from the Arduino ones. */
 export const speaksPython = (f: Pick<Figure, 'mcu'>) => f.mcu === 'rpi';
 const pickKey = (f: Figure) => (speaksPython(f) ? 'pysketch' : 'sketch');
@@ -122,11 +126,12 @@ export function sketchId(f: Figure, b: BenchSave): string {
   const s = String(b.lab[pickKey(f)] ?? '');
   if (s === MINE && codeOf(f, b) !== undefined) return MINE;
   if (s === EASY_SKETCH && f.recipe) return EASY_SKETCH;
+  if (s === BLOCKS && b.made !== undefined) return BLOCKS;
   return f.sketches.some((x) => x.id === s) ? s : f.sketches[0].id;
 }
 export function source(f: Figure, b: BenchSave, lang: Lang, fault: string | null): string {
   const id = sketchId(f, b);
-  const code = id === MINE ? codeOf(f, b)! : id === EASY_SKETCH ? f.recipe!(b.lab, lang) : f.sketches.find((x) => x.id === id)!.code[lang];
+  const code = id === MINE ? codeOf(f, b)! : id === BLOCKS ? b.made! : id === EASY_SKETCH ? f.recipe!(b.lab, lang) : f.sketches.find((x) => x.id === id)!.code[lang];
   return f.faults.find((x) => x.id === fault)?.patch?.(code) ?? code;
 }
 
@@ -200,17 +205,19 @@ let started = false;
 export function boot() {
   if (started) return;
   started = true;
-  const { workspace, status } = load(localStorage, Date.now());
+  sweep(localStorage, KEPT);
+  const { workspace, status } = load(localStorage, Date.now(), GENERATION);
   ws.set(here(workspace));
   if (status === 'expired') toast(UI.expired);
   else if (status === 'corrupt') toast(UI.corrupt);
+  else if (status === 'cleared') toast(UI.cleared);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
   const flush = () => {
     clearTimeout(timer);
     if (!dirty) return;
     dirty = false;
-    note.set({ saved: save(localStorage, { ...ws.get(), lastActiveAt: Date.now() }) ? 'saved' : 'failed' });
+    note.set({ saved: save(localStorage, { ...ws.get(), lastActiveAt: Date.now(), gen: GENERATION }) ? 'saved' : 'failed' });
   };
   ws.sub(() => {
     dirty = true;
@@ -218,6 +225,8 @@ export function boot() {
     clearTimeout(timer);
     timer = setTimeout(flush, 500);
   });
+  // Language and theme survive a clean start, also for somebody who leaves again right away.
+  if (status === 'cleared') { dirty = true; flush(); }
   let touched = Date.now();
   const check = () => {
     const now = Date.now();

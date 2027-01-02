@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { FIGURE_IDS, type FigureId } from '@/lib/curriculum/ids';
 import { UI } from '@/lib/i18n/ui';
 import { unpack } from '@/lib/storage/share';
+import { comeBack } from '@/lib/v2/aside';
 import { mount, open, useFigure } from '@/lib/workbench/bench';
 import { boot, door, session, toast, useWs, ws } from '@/lib/workbench/state';
 import Sandbox from '../sandbox/Sandbox';
@@ -12,16 +13,26 @@ import { Rail } from './Rail';
 
 /** Thirteen devices and the arena come when somebody opens one. */
 const Device = lazy(() => import('./Device'));
+/** Until the device is there. An empty row keeps the place of the buttons on a phone, or the ribbon would look out from under it. */
+const waiting = <><Loading /><div className="dock" aria-hidden="true" /></>;
 
+/** After a reload the browser goes back to the old place once more when the last picture is in. By then the device is long there, and the visitor at the top. */
+function stayUp() {
+  if (document.readyState === 'complete') return;
+  history.scrollRestoration = 'manual';
+  addEventListener('load', () => setTimeout(() => { history.scrollRestoration = 'auto'; }), { once: true });
+}
 /** Opens what the address asks for: a shared bench, a figure, or the empty table. */
 async function arrive() {
+  delete document.documentElement.dataset.wait;
   const { hash, search } = location;
   if (hash.startsWith('#s=')) {
     const shot = await unpack(hash.slice(3));
     history.replaceState(null, '', '/');
     if (shot) {
-      const old = ws.get();
-      ws.set({ benches: { ...old.benches, [shot.figure]: shot.bench }, ...(shot.sandbox ? { sandbox: shot.sandbox } : {}), ...(shot.arena ? { arena: shot.arena } : {}) });
+      // A puzzle on the table makes way for a shared build, and undo brings back the visitor's own.
+      const now = ws.get(), old = { ...now, ...(shot.sandbox ? comeBack(now) : null) };
+      ws.set({ aside: old.aside, benches: { ...old.benches, [shot.figure]: shot.bench }, ...(shot.sandbox ? { sandbox: shot.sandbox } : {}), ...(shot.arena ? { arena: shot.arena } : {}) });
       await open(shot.figure);
       toast(UI.shared, { undo: () => { ws.set({ benches: old.benches, sandbox: old.sandbox, arena: old.arena }); void open(old.figure); } });
       return;
@@ -31,7 +42,7 @@ async function arrive() {
   const wish = new URLSearchParams(search), ask = wish.get('fig') as FigureId | null;
   // A bare address is the empty table. The address keeps the name of a figure, so a reload stays there.
   const to = ask && FIGURE_IDS.includes(ask) ? ask : 'sandbox';
-  if (to !== 'sandbox') { await open(to); return; }
+  if (to !== 'sandbox') { stayUp(); await open(to); return; }
   if (ws.get().figure !== 'sandbox') ws.set({ figure: 'sandbox' });
   if (search) history.replaceState(null, '', '/');
   if (wish.has('projects')) { session.set({ projects: true }); return; }
@@ -65,7 +76,7 @@ export function Workbench() {
   return (
     <main id="main" className="wb" data-fig={id} data-swap={swap || undefined}>
       <Rail />
-      {id === 'sandbox' ? <Sandbox /> : fig && fig.id === id ? <Suspense fallback={<Loading />}><Device key={fig.id} fig={fig} /></Suspense> : <Loading />}
+      {id === 'sandbox' ? <Sandbox /> : fig && fig.id === id ? <Suspense fallback={waiting}><Device key={fig.id} fig={fig} /></Suspense> : waiting}
     </main>
   );
 }

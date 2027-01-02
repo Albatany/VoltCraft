@@ -715,13 +715,18 @@ export class Circuit {
         default: {
           const feel = EXTRA[p.kind]?.signals;
           if (!feel) break;
-          const ask: Feeling = { ...this.common(p), on: (l) => on(p, l), inputs, wiring, before: (kind, mine, its) => this.near(p, kind, mine, its)?.id ?? null, bus: (address, min) => bus(p, address, min), spi: (sck, mosi, miso, ss) => (on(p, sck) === spi[0] && (!mosi || on(p, mosi) === spi[1]) && (!miso || on(p, miso) === spi[2]) ? on(p, ss) : null) };
+          const ask: Feeling = { ...this.common(p), on: (l) => on(p, l), lift: (l) => this.lift(this.leg(p, l)), inputs, wiring, before: (kind, mine, its) => this.near(p, kind, mine, its)?.id ?? null, bus: (address, min) => bus(p, address, min), spi: (sck, mosi, miso, ss) => (on(p, sck) === spi[0] && (!mosi || on(p, mosi) === spi[1]) && (!miso || on(p, miso) === spi[2]) ? on(p, ss) : null) };
           feel(ask);
         }
       }
     }
     if (this.counted.size) wiring.count = [...this.counted].flatMap((h) => this.driver(h) ?? []);
     return { inputs, wiring };
+  }
+  /** The strongest resistor between a strip and something above 2.6 V. */
+  private lift(at: string): number | null {
+    const gnd = this.volts(this.zero), up = this.list.flatMap((q) => { if (q.kind !== 'res' || this.state.get(q.id)?.burnt) return []; const n = this.at(q), i = n.findIndex((x) => this.wired.find(x) === this.wired.find(at)); return i >= 0 && this.volts(n[1 - i]) - gnd > 2.6 ? [num(q, 'ohms', 220)] : []; });
+    return up.length ? Math.min(...up) : null;
   }
   /** Strips whose pulses a chip on the table counts. */
   private counted = new Set<string>();

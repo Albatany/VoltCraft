@@ -9,15 +9,17 @@ import type { FigureScene } from '@/lib/solid/figure';
 import { store, useStore } from '@/lib/store';
 import { faultOf } from '@/lib/workbench/bench';
 import { drawing } from '@/lib/workbench/drawing';
-import { benchOf, live, session, useBench, useLive, useSession, useText, useWs, ws, type Layer } from '@/lib/workbench/state';
+import { layersOf } from '@/lib/v2/layers';
+import { benchOf, live, session, useBench, useLive, useSession, useText, useWs, ws } from '@/lib/workbench/state';
 import { IronShape } from '../sandbox/pieces';
 import { T } from '../ui/T';
 import { InkG } from './Ink';
-import { LAYERS } from './layers';
 import { fan, put, useAfter } from './overlay';
 import { turnKeys, Views } from './Views';
 
 const Flat = lazy(() => import('./Stage'));
+/** Solder by hand, the slider of the layers and the way from code to pin come after the board itself. */
+const StageV2 = lazy(() => import('../v2/Stage'));
 /** Set once a device turns out to have no 3D, so every stage falls back to the drawing on paper. */
 export const flat = store<{ on: boolean }>({ on: false });
 
@@ -67,8 +69,7 @@ function Flags({ sc, fig, placed }: { sc: FigureScene; fig: Figure; placed: read
 function Callouts({ sc, fig }: { sc: FigureScene; fig: Figure }) {
   const layer = useSession((s) => s.layer);
   const box = useRef<HTMLDivElement>(null);
-  const kinds = useMemo(() => new Set<Layer>(['core', 'copper', 'mask', ...Object.values(fig.board.parts).map((p) => p.lift ?? 'th')]), [fig]);
-  const list = LAYERS.filter((l) => kinds.has(l.id));
+  const list = useMemo(() => layersOf(fig.board), [fig]);
   useAfter(sc, (sp) => fan(box.current, list.map((l) => sp.screen(sc.edge(l.id))), sp));
   return (
     <div ref={box} className="callouts">
@@ -139,6 +140,7 @@ function Stage3({ fig, children }: { fig: Figure; children?: React.ReactNode }) 
           <Iron sc={sc} />
         </div>
       ) : <p className="waiting"><T t={UI.loading} /></p>}
+      {sc && <Suspense><StageV2 sc={sc} fig={fig} /></Suspense>}
       {thermal && <p className="ramp"><span>25 °C</span><i aria-hidden="true" /><span>150 °C</span></p>}
       <Views space={() => sc?.space ?? null} home={home} />
       {children}

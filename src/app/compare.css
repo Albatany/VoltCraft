@@ -26,7 +26,7 @@
 /* One answer for all of them runs across the whole row, so whatever is split up is a difference. */
 .cmp [data-same] td { grid-column: span var(--n); margin: 7px 14px; padding: 3px 0; border-inline: 1.4px solid var(--rule-2); color: var(--ink-2); font-weight: 500; text-align: center; }
 .cmp [data-none] { background: repeating-linear-gradient(135deg, var(--rule) 0 1px, transparent 1px 7px); background-clip: content-box; opacity: .7; }
-.bar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--act); transform: scaleX(max(var(--share), .012)); transform-origin: 0 50%; transition: transform .32s var(--ease); }
+.cmp-share { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--act); transform: scaleX(max(var(--share), .012)); transform-origin: 0 50%; transition: transform .32s var(--ease); }
 .cmp-same { grid-column: 1 / -1; color: var(--ink-2); text-align: center; }
 .cmp-open td { padding-block: 14px 16px !important; } .cmp-open a { font-size: var(--sm); }
 
@@ -51,7 +51,7 @@
   .cmp tr { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .cmp thead td { display: none; } .cmp thead th { padding: 6px 10px; font-size: var(--xs); text-align: center; }
   .cmp tbody th { grid-column: 1 / -1; padding: 10px 12px 0; font-size: var(--xs); text-align: center; } .cmp tbody th small { display: inline; } .cmp tbody th small::before { content: "("; } .cmp tbody th small::after { content: ")"; }
   .cmp tbody td, .cmp tbody .use td { padding: 4px 10px 11px; font-size: var(--sm); text-align: center; } .cmp tbody .use th { padding-top: 11px; } .cmp [data-same] td { margin: 4px 14px 10px; padding: 0; } .cmp-open th { display: none; }
-  .bar { transform-origin: 50% 50%; }
+  .cmp-share { transform-origin: 50% 50%; }
   .cmp-only { padding-inline: 14px; } .cmp > footer { padding-inline: 14px; } .cmp-sets ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .cmp-sets a { padding: 8px 10px 11px; font-size: var(--sm); } .cmp-sets .thumb { width: 52px; }
   dialog.cmp-pick { max-width: 100%; width: 100%; max-height: 100dvh; height: 100dvh; margin: 0; border: 0; border-radius: 0; } .cmp-pick .cata { padding: 10px 12px max(10px, env(safe-area-inset-bottom)); }
 }

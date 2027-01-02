@@ -300,6 +300,8 @@ svg.iron { position: absolute; z-index: 970; overflow: visible; aspect-ratio: 11
 .ribbon { display: flex; align-items: center; gap: 18px; width: 100%; padding: 22px 20px; border-top: 1.6px solid var(--ink); }
 .ribbon p { flex: 1; max-width: 74ch; font-weight: 550; } .ribbon nav { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 @media (max-width: 767px) { .ribbon { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 14px; padding: 24px 16px; } .ribbon nav { grid-column: 1 / -1; margin: 0; } }
+/* A device opens at the top, but after a reload the browser first goes back to where the visitor was, which may be the ribbon. Until the bench is ready the page looks as if it were at the top already. */
+html[data-wait] .wb { position: sticky; top: var(--head); } html[data-wait] :is(.ribbon, .foot) { visibility: hidden; }
 
 /* Computer: every column stands against the next, from one edge of the window to the other. */
 @media (min-width: 1280px) {
@@ -341,10 +343,10 @@ svg.iron { position: absolute; z-index: 970; overflow: visible; aspect-ratio: 11
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) {
   .wb { display: block; min-height: 0; }
   .desk { position: static; padding: 0; } .desk .tele, .desk > .strip { display: none; }
-  .loading { min-height: calc(100dvh - var(--head) - var(--dock)); }
-  /* The bench is the screen. Everything else waits in the bottom row. */
+  .loading { min-height: max(340px, 100dvh - var(--head) - var(--dock)); }
+  /* The bench is the screen, whether it is still loading, solid or drawn flat, so the ribbon under it never moves. Everything else waits in the bottom row. */
   .bench { gap: 0; margin: 0; }
-  .stage.solid, .stage.floor, .stage[data-exploded] { height: calc(100dvh - var(--head) - var(--dock)); min-height: 340px; border: 0; border-radius: 0; }
+  .stage, .stage.solid, .stage.floor, .stage[data-exploded] { height: calc(100dvh - var(--head) - var(--dock)); min-height: 340px; border: 0; border-radius: 0; }
   .plate-name { position: absolute; left: 10px; top: 10px; z-index: 31; display: block; max-width: calc(100% - 78px); min-height: 40px; padding: 5px 12px; border: 1.6px solid var(--ink); border-radius: var(--edge); background: var(--sheet); font-size: var(--sm); font-weight: 700; line-height: 1.25; text-align: left; } .plate-name b { margin-right: 3px; color: var(--act); font-variant-numeric: tabular-nums; }
   .zoom { right: 10px; bottom: 10px; display: grid; gap: 8px; border: 0; border-radius: 0; background: none; overflow: visible; } .solid .zoom { top: 10px; bottom: auto; } .table .zoom { top: 118px; } .solid .zoom button:is(:nth-child(1), :nth-child(3)) { display: none; } .zoom button span { display: none; } .zoom button + button { border-left: 1.6px solid var(--ink); }
   :is(.zoom, .edge) button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1.6px solid var(--ink); border-radius: var(--edge); background: var(--sheet); } :is(.zoom, .edge) button:disabled { border-color: var(--rule-2); color: var(--rule-2); } .edge button[aria-pressed="true"] { background: var(--tint); border-color: var(--act); color: var(--act); }
@@ -359,7 +361,7 @@ svg.iron { position: absolute; z-index: 970; overflow: visible; aspect-ratio: 11
   .decks .col { overflow: hidden auto; overscroll-behavior: contain; padding: 0 14px; } .decks .deck { padding: 14px 0 calc(26px + env(safe-area-inset-bottom)); }
   .decks:is([data-deck="study"], [data-deck="fault"]) .col:nth-of-type(3), .decks:is([data-deck="code"], [data-deck="serial"]) .col:nth-of-type(2) { display: none; }
 }
-@media (max-width: 1023px) and (max-height: 500px) { .ramp, .table .ramp { top: 10px; right: 66px; flex-direction: row; gap: 8px; width: auto; padding: 5px 11px; } .ramp i { --to: to right; width: 92px; height: 9px; } }
+@media (max-width: 1023px) and (max-height: 500px) { .zoom { top: 10px; bottom: auto; } .ramp, .table .ramp { top: 10px; right: 66px; flex-direction: row; gap: 8px; width: auto; padding: 5px 11px; } .ramp i { --to: to right; width: 92px; height: 9px; } }
 /* A panel that slides up from the bottom edge. The shelf of parts does so on tablets too. */
 @media (max-width: 1279px) { .bench > .bin { position: fixed; inset: auto 0 0; display: none; width: 100%; max-width: 640px; height: min(78dvh, 720px); margin: 0 auto; border: 1.6px solid var(--ink); border-bottom: 0; border-radius: 18px 14px 0 0; background: var(--sheet); box-shadow: var(--lift); overflow: hidden; } .bench > .bin:popover-open { display: grid; grid-template-rows: auto minmax(0, 1fr); } .bin .sheet-head { display: flex; } }
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) {

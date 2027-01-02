@@ -12,7 +12,7 @@ export default function Daily() {
     <main id="main" className="doc quiz">
       <header className="doc-head"><h1><Bi t={Q.title} /></h1><p><Bi t={Q.lead} /></p></header>
       <Quiz />
-      <section className="rules" aria-labelledby="how-h">
+      <section className="q-rules" aria-labelledby="how-h">
         <h2 id="how-h"><Bi t={Q.how} /></h2>
         <dl>{Q.rules.map(([name, t]) => <div key={name.en}><dt><Bi t={name} /></dt><dd><Bi t={t} /></dd></div>)}</dl>
       </section>

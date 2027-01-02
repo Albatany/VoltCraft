@@ -5,7 +5,7 @@ import { KIND } from '@/lib/sandbox/catalog';
 import { canWire, needsMcu, openLegs } from '@/lib/sandbox/hooks';
 import { adjust, autoWire, partName, remove, resize, rig, turnIt, useBox, useSaved } from '@/lib/sandbox/session';
 import type { SandboxPart } from '@/lib/storage/workspace';
-import { useSession, useText } from '@/lib/workbench/state';
+import { useSession, useText, useWs } from '@/lib/workbench/state';
 import { toDeck } from '../bench/Actions';
 import { Setting } from '../bench/Controls';
 import { Icon } from '../ui/Icon';
@@ -33,6 +33,8 @@ export function PartBar() {
   const parts = useSaved((s) => s.parts);
   const slab = useSaved((s) => s.boards.find((b) => sel === `bb${b.n}`));
   const burnt = useBox(() => !!sel && rig.state.get(sel)?.burnt != null);
+  // Wiring it up in one go would give a puzzle away.
+  const riddle = useWs((w) => w.aside !== undefined);
   if (tool || (!p && !slab)) return null;
   const off = <button type="button" className="btn square" aria-label={text(BOX.remove)} title={text(BOX.remove)} onClick={() => remove(sel!)}><Icon n="trash" size={18} /></button>;
   const spin = <button type="button" className="btn square" aria-label={text(BOX.turn)} title={text(BOX.turn)} onClick={turnIt}><Icon n="turn" size={18} /></button>;
@@ -54,7 +56,7 @@ export function PartBar() {
           : wire || p!.kind === 'led' ? <Hues p={p!} />
           : isLive(p!.kind) ? <World p={p!} /> : c ? <Setting c={c.kind === 'num' ? { ...c, common: c.common.slice(0, 4) } : c} value={p!.v[c.id]} onValue={(v) => adjust(p!.id, { [c.id]: v })} /> : <span className="quiet"><T t={k.plain} /></span>}
       </div>
-      {canWire(p!.kind) && (!needsMcu(p!.kind) || parts.length > 1) && openLegs(parts, p!).length > 0 && <button type="button" className="btn wireit" title={text(BOX.wireItHint)} onClick={() => autoWire(p!.id)}><Icon n="wire" size={18} /><T t={BOX.wireIt} /></button>}
+      {!riddle && canWire(p!.kind) && (!needsMcu(p!.kind) || parts.length > 1) && openLegs(parts, p!).length > 0 && <button type="button" className="btn wireit" title={text(BOX.wireItHint)} onClick={() => autoWire(p!.id)}><Icon n="wire" size={18} /><T t={BOX.wireIt} /></button>}
       {!wire && !burnt && <Nudge />}
       <div className="does">
         {!wire && spin}{off}
