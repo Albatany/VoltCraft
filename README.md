@@ -6,7 +6,7 @@ Situs ini dipelopori oleh UKM Robotika dan Otomasi, Universitas Jambi, dan dibua
 
 Alamat situs: <https://robotics-voltcraft.vercel.app>
 
-*In short: a browser workbench where you start with an empty table, place parts in 3D, wire them, write Arduino code or Python, run it and break things safely. It has 146 kinds of parts, 38 finished projects, 13 devices to take apart, a robot arena, a new quiz every day and a page that puts parts side by side, in Indonesian and English.*
+*In short: a browser workbench where you start with an empty table, place parts in 3D, wire them, write Arduino code or Python, run it and break things safely. It has 147 kinds of parts, 38 finished projects, 13 devices to take apart, a robot arena, a new quiz every day and a page that puts parts side by side, in Indonesian and English.*
 
 ## Yang ada di situsnya
 

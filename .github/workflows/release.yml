@@ -1,19 +1,25 @@
-# Setiap tag seperti v1.0.0 yang dikirim ke GitHub menghasilkan dua hal:
-#   Packages   situsnya dalam bentuk container, ghcr.io/albatany/voltcraft
-#   Releases   halaman rilis, dengan pesan tag sebagai catatannya
-name: Rilis
+# Begitu sebuah rilis diterbitkan di GitHub, situsnya dibungkus menjadi container di Packages,
+# lalu GitHub menandatangani bukti bahwa isinya memang dibuat dari repo ini.
+name: Paket resmi
 
 on:
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
+  # Cadangan kalau paketnya tidak muncul: tombol "Run workflow", lalu pilih tag rilisnya.
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   packages: write
+  id-token: write
+  attestations: write
 
 jobs:
-  rilis:
+  paket:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/albatany/voltcraft
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,12 +36,15 @@ jobs:
           cp -r public .next/standalone/
           cp -r .next/static .next/standalone/.next/
       - name: Menerbitkan paket
+        id: paket
         env:
           GH_TOKEN: ${{ github.token }}
-          IMAGE: ghcr.io/albatany/voltcraft
         run: |
-          docker build --tag "$IMAGE:${GITHUB_REF_NAME#v}" --tag "$IMAGE:latest" --file - .next/standalone <<'END'
+          docker build --provenance=false --tag "$IMAGE:${GITHUB_REF_NAME#v}" --tag "$IMAGE:latest" --file - .next/standalone <<'END'
           FROM node:24-slim
+          LABEL org.opencontainers.image.source=https://github.com/Albatany/VoltCraft
+          LABEL org.opencontainers.image.description="Robotics: VoltCraft, meja kerja elektronika dan robotika yang berjalan di browser"
+          LABEL org.opencontainers.image.licenses=MIT
           ENV HOSTNAME=0.0.0.0
           WORKDIR /app
           COPY --chown=node . .
@@ -45,8 +54,9 @@ jobs:
           END
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push --all-tags "$IMAGE"
-      - name: Menerbitkan rilis
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" --title "Robotics: VoltCraft $GITHUB_REF_NAME" --notes-from-tag
+          echo "digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:latest" | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
+      - name: Menandatangani paket
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.paket.outputs.digest }}
