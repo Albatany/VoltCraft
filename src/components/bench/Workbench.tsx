@@ -25,6 +25,8 @@ function stayUp() {
 /** Opens what the address asks for: a shared bench, a figure, or the empty table. */
 async function arrive() {
   delete document.documentElement.dataset.wait;
+  // Next.js starts to listen to the address right after this round of effects. Anything written before that is lost to the Back button.
+  await null;
   const { hash, search } = location;
   if (hash.startsWith('#s=')) {
     const shot = await unpack(hash.slice(3));

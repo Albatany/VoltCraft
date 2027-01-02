@@ -114,3 +114,4 @@
   .result > header { align-items: flex-start; gap: 14px; } .result > header .bird { width: 68px; height: auto; } .marks summary { gap: 10px; } .marks details > div { padding-left: 6px; }
   .q-rules { margin-top: 44px; } .q-rules dl { grid-template-columns: minmax(0, 1fr); gap: 18px; }
 }
+@media (max-width: 359px) { .stages { font-size: .6875rem; } }

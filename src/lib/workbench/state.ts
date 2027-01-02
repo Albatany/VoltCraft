@@ -181,9 +181,11 @@ let count = 0;
 export const toast = (text: L10n, o: { undo?: () => void; bad?: boolean } = {}) => note.set({ toast: { text, ...o, n: ++count } });
 
 // Persistence ---------------------------------------------------------------
+/** A browser that blocks storage refuses even to hand it over. The site then works as usual and keeps nothing. */
+const shelf = (): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> => { try { return localStorage; } catch { return { getItem: () => null, setItem() { throw new Error('blocked'); }, removeItem() {} }; } };
 /** What was chosen on this device goes over whatever is opened. */
-const here = (w: Workspace): Workspace => ({ ...w, ...choices(localStorage) });
-export function prefer(c: Choices) { choose(localStorage, c); ws.set(c); }
+const here = (w: Workspace): Workspace => ({ ...w, ...choices(shelf()) });
+export function prefer(c: Choices) { choose(shelf(), c); ws.set(c); }
 /** Runs before a workspace replaces the one on screen. */
 const leaving = new Set<() => void>();
 export const onReplace = (f: () => void) => { leaving.add(f); return () => void leaving.delete(f); };
@@ -205,8 +207,8 @@ let started = false;
 export function boot() {
   if (started) return;
   started = true;
-  sweep(localStorage, KEPT);
-  const { workspace, status } = load(localStorage, Date.now(), GENERATION);
+  sweep(shelf(), KEPT);
+  const { workspace, status } = load(shelf(), Date.now(), GENERATION);
   ws.set(here(workspace));
   if (status === 'expired') toast(UI.expired);
   else if (status === 'corrupt') toast(UI.corrupt);
@@ -217,7 +219,7 @@ export function boot() {
     clearTimeout(timer);
     if (!dirty) return;
     dirty = false;
-    note.set({ saved: save(localStorage, { ...ws.get(), lastActiveAt: Date.now(), gen: GENERATION }) ? 'saved' : 'failed' });
+    note.set({ saved: save(shelf(), { ...ws.get(), lastActiveAt: Date.now(), gen: GENERATION }) ? 'saved' : 'failed' });
   };
   ws.sub(() => {
     dirty = true;

@@ -39,7 +39,7 @@ export const V2 = {
     preview: L('Pratinjau sertifikat', 'Preview of the certificate'),
   },
   find: {
-    title: L('Cari apa saja', 'Find anything'), ask: L('Cari alat atau perintah', 'Find a part or a command'),
+    title: L('Cari apa saja', 'Find anything'), ask: L('Cari alat atau perintah', 'Find a part or command'),
     try: L('Coba ketik', 'Try typing'), often: L('Sering dipakai', 'Used a lot'), results: L('Hasil', 'Results'),
     none: L('Belum ketemu. Coba kata lain, misalnya esp32 atau 10k.', 'Nothing found. Try another word, such as esp32 or 10k.'),
     groups: { device: L('Alat', 'Device'), command: L('Perintah', 'Command'), part: L('Komponen', 'Part'), project: L('Proyek', 'Project'), puzzle: L('Teka-teki', 'Puzzle'), page: L('Halaman', 'Page') },

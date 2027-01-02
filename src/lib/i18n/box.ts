@@ -30,7 +30,7 @@ export const BOX = {
   powerOn: L('Nyalakan daya', 'Power on'),
   powerOff: L('Matikan daya', 'Power off'),
   inside: L('Lihat bagian dalam', 'See inside'),
-  clearAll: L('Kosongkan meja', 'Clear the table'),
+  clearAll: L('Kosongkan meja', 'Clear the table'), clearShort: L('Kosongkan', 'Clear'),
   picked: L('Yang sedang dipilih', 'What you have selected'),
   wire: L('Kabel', 'Wire'),
   wireColour: L('Warna kabel', 'Wire colour'),

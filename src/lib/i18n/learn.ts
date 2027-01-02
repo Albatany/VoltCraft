@@ -11,7 +11,7 @@ export const LEARN = {
   lead: L('Rumus, kode warna, pin, dan komponen dalam satu halaman, lengkap dengan contoh yang bisa dibuka di meja kerja', 'Formulas, colour codes, pins and parts on one page, with examples that open on the workbench'),
   toc: L('Isi referensi', 'On this page'),
   search: L('Cari di halaman ini', 'Search this page'),
-  hint: L('misalnya pembagi tegangan, PWM, servo', 'try voltage divider, PWM or servo'),
+  hint: L('misalnya PWM atau servo', 'try PWM or servo'),
   found: L('{n} hasil', '{n} results'),
   none: L('Tidak ada yang cocok dengan "{q}". Coba kata yang lebih pendek.', 'Nothing matches "{q}". Try a shorter word.'),
   open: L('Buka {name}', 'Open {name}'),

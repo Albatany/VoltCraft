@@ -154,11 +154,12 @@ html[data-theme="dark"] .when-light, html:not([data-theme="dark"]) .when-dark { 
 .top .more { gap: 8px; }
 
 /* Footer ------------------------------------------------------------------ */
-.foot { margin-top: auto; border-top: 1.6px solid var(--ink); background: var(--rail); }
+/* It stays while the page above it changes. Firefox would keep it in place and push the visitor to the end of the new page. */
+.foot { overflow-anchor: none; margin-top: auto; border-top: 1.6px solid var(--ink); background: var(--rail); }
 .foot > div { display: grid; grid-template-columns: minmax(0, 1.5fr) auto auto; gap: 26px 56px; align-items: start; max-width: 1280px; margin-inline: auto; padding: 34px 24px 30px; }
 .who-made { display: grid; gap: 6px; max-width: 50ch; }
 .who-made strong { font-size: var(--lg); font-weight: 800; line-height: 1.25; }
-.who-made p { color: var(--ink-2); font-size: var(--sm); }
+.who-made p { color: var(--ink-2); font-size: var(--sm); } .who-made .foot-logos { display: none; }
 .copy { grid-column: 1 / -1; padding-top: 14px; border-top: 1.4px solid var(--rule); color: var(--ink-2); font-size: var(--sm); font-weight: 600; }
 .foot h2 { font-size: var(--sm); font-weight: 750; margin-bottom: 8px; }
 .foot nav ul { display: grid; gap: 2px 26px; grid-template-columns: auto auto; }
@@ -247,6 +248,7 @@ ol.menu-page { gap: 1px; } :is(ol, .second).menu-page { animation-name: page-on;
   .club { margin-left: auto; padding: 0; border: 0; border-radius: 50%; background: none; } .club:hover { background: none; }
   .club .seal { box-shadow: 0 0 0 1.6px var(--ink); }
   .foot > div { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 26px 18px 22px; }
+  .who-made .foot-logos { display: flex; align-items: center; gap: 12px; color: inherit; font-size: var(--lg); font-weight: 800; } .who-made strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .dock { position: fixed; inset: auto 0 0; z-index: 45; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; min-height: var(--dock); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); border-top: 1.6px solid var(--ink); background: var(--rail); }
   .dock > * { display: grid; justify-items: center; align-content: end; gap: 4px; min-width: 0; height: 56px; padding: 0 0 3px; border: 0; border-radius: var(--edge); background: none; color: var(--ink-2); text-decoration: none; -webkit-tap-highlight-color: transparent; }
   .dock small { font-size: .75rem; font-weight: 650; line-height: 1.1; white-space: nowrap; } .dock .icon { display: block; }

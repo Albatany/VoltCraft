@@ -299,7 +299,6 @@ svg.iron { position: absolute; z-index: 970; overflow: visible; aspect-ratio: 11
 /* Who is behind it, below the desk. */
 .ribbon { display: flex; align-items: center; gap: 18px; width: 100%; padding: 22px 20px; border-top: 1.6px solid var(--ink); }
 .ribbon p { flex: 1; max-width: 74ch; font-weight: 550; } .ribbon nav { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
-@media (max-width: 767px) { .ribbon { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px 14px; padding: 24px 16px; } .ribbon nav { grid-column: 1 / -1; margin: 0; } }
 /* A device opens at the top, but after a reload the browser first goes back to where the visitor was, which may be the ribbon. Until the bench is ready the page looks as if it were at the top already. */
 html[data-wait] .wb { position: sticky; top: var(--head); } html[data-wait] :is(.ribbon, .foot) { visibility: hidden; }
 
@@ -341,12 +340,16 @@ html[data-wait] .wb { position: sticky; top: var(--head); } html[data-wait] :is(
 }
 @media (min-width: 1000px) and (max-width: 1279px) { .stage { height: clamp(300px, 100dvh - 455px, 660px); } }
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) {
+  /* The seal in the title bar and the foot of the page already say who is behind it. */
+  .ribbon { display: none; }
   .wb { display: block; min-height: 0; }
   .desk { position: static; padding: 0; } .desk .tele, .desk > .strip { display: none; }
   .loading { min-height: max(340px, 100dvh - var(--head) - var(--dock)); }
   /* The bench is the screen, whether it is still loading, solid or drawn flat, so the ribbon under it never moves. Everything else waits in the bottom row. */
   .bench { gap: 0; margin: 0; }
   .stage, .stage.solid, .stage.floor, .stage[data-exploded] { height: calc(100dvh - var(--head) - var(--dock)); min-height: 340px; border: 0; border-radius: 0; }
+  /* Opened up, the board and the names of its layers need every corner. */
+  .stage[data-exploded] .albatany { visibility: hidden; }
   .plate-name { position: absolute; left: 10px; top: 10px; z-index: 31; display: block; max-width: calc(100% - 78px); min-height: 40px; padding: 5px 12px; border: 1.6px solid var(--ink); border-radius: var(--edge); background: var(--sheet); font-size: var(--sm); font-weight: 700; line-height: 1.25; text-align: left; } .plate-name b { margin-right: 3px; color: var(--act); font-variant-numeric: tabular-nums; }
   .zoom { right: 10px; bottom: 10px; display: grid; gap: 8px; border: 0; border-radius: 0; background: none; overflow: visible; } .solid .zoom { top: 10px; bottom: auto; } .table .zoom { top: 118px; } .solid .zoom button:is(:nth-child(1), :nth-child(3)) { display: none; } .zoom button span { display: none; } .zoom button + button { border-left: 1.6px solid var(--ink); }
   :is(.zoom, .edge) button { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1.6px solid var(--ink); border-radius: var(--edge); background: var(--sheet); } :is(.zoom, .edge) button:disabled { border-color: var(--rule-2); color: var(--rule-2); } .edge button[aria-pressed="true"] { background: var(--tint); border-color: var(--act); color: var(--act); }
@@ -357,7 +360,7 @@ html[data-wait] .wb { position: sticky; top: var(--head); } html[data-wait] :is(
   .extras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; padding-top: 12px; border-top: 1.4px solid var(--rule); } .extras .btn { justify-content: flex-start; padding-inline: 4px; }
   /* The tabs are the title of this one. */
   .decks .sheet-head { min-height: 22px; padding: 0; } .decks .sheet-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .decks .sheet-head .btn { position: absolute; right: 4px; top: 18px; z-index: 2; }
-  .decks { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; } .decks .tabs { position: static; margin: 0; padding: 0 48px 0 6px; background: none; border-bottom-color: var(--rule-2); } .decks .tabs button { min-height: 46px; padding-inline: 4px; }
+  .decks { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; } .decks .tabs { position: static; margin: 0; padding: 0 48px 0 6px; overflow-x: auto; scrollbar-width: none; background: none; border-bottom-color: var(--rule-2); } .decks .tabs button { min-height: 46px; padding-inline: 4px; }
   .decks .col { overflow: hidden auto; overscroll-behavior: contain; padding: 0 14px; } .decks .deck { padding: 14px 0 calc(26px + env(safe-area-inset-bottom)); }
   .decks:is([data-deck="study"], [data-deck="fault"]) .col:nth-of-type(3), .decks:is([data-deck="code"], [data-deck="serial"]) .col:nth-of-type(2) { display: none; }
 }
@@ -390,7 +393,7 @@ html[data-wait] .wb { position: sticky; top: var(--head); } html[data-wait] :is(
   .swatches button::before { inset: -8px; }
   .callout { min-height: 44px; }
 }
-@media (max-width: 349px) { .swatches button { margin-inline: 4px; } }
+@media (max-width: 349px) { .swatches button { margin-inline: 4px; } .decks .tabs button { padding-inline: 3px; font-size: var(--xs); } }
 @media (prefers-reduced-motion: reduce) {
   .stage[data-on] .trace { stroke-dasharray: none; }
   .fx .cloud { opacity: .9; transform: translateY(-34px); animation: none; } .fx .wave { opacity: .9; animation: none; } .fx .bolt { display: none; }

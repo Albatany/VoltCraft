@@ -3,12 +3,14 @@ import { usePathname } from 'next/navigation';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { UI } from '@/lib/i18n/ui';
 import { turnPage } from '@/lib/motion';
+import { renew } from '@/lib/renew';
 import { drawing } from '@/lib/solid/quality';
 import { useStore } from '@/lib/store';
 import { boot, note, useWs, ws } from '@/lib/workbench/state';
 import { T } from '../ui/T';
 import { useText } from '@/lib/workbench/state';
 import { Icon } from '../ui/Icon';
+import { Safe } from './Safe';
 
 /** Writing to the root makes the browser restyle the whole page, so a value that is already there is left alone. */
 function put(name: '--k' | '--casl', v: number) {
@@ -24,6 +26,11 @@ export function Boot() {
   const path = usePathname(), was = useRef(path);
   useLayoutEffect(() => { if (was.current !== path) { was.current = path; turnPage(); } }, [path]);
   useEffect(boot, []);
+  useEffect(() => {
+    const gone = ({ target: t }: Event) => { const file = t instanceof HTMLScriptElement ? t.src : t instanceof HTMLLinkElement ? t.href : ''; if (file.includes('/_next/static/')) void renew(file); };
+    addEventListener('error', gone, true);
+    return () => removeEventListener('error', gone, true);
+  }, []);
   useEffect(() => { document.documentElement.toggleAttribute('data-spare', spare); }, [spare]);
   useEffect(() => console.info('%cRobotics: VoltCraft%c\nHalo, kamu yang membuka DevTools. Di sini tidak ada yang bisa meledak, jadi kembali ke papan dan coba LED tanpa resistor.\nHello, you who opened DevTools. Nothing explodes in here, so go back to the board and try an LED without a resistor.', 'font-size:18px;font-weight:800', ''), []);
   useEffect(() => {
@@ -40,7 +47,7 @@ const Egg = lazy(() => import('./Egg'));
 /** Notes from the developer. The page announces them, and they load with the first thing that goes wrong. */
 export function Notes() {
   const egg = useStore(note, (n) => n.egg);
-  return <div className="egg" role="status">{egg && <Suspense><Egg key={egg.n} egg={egg} /></Suspense>}</div>;
+  return <div className="egg" role="status">{egg && <Safe><Suspense><Egg key={egg.n} egg={egg} /></Suspense></Safe>}</div>;
 }
 export function Toaster() {
   const t = useStore(note, (n) => n.toast);

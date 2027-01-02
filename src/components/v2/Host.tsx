@@ -1,6 +1,7 @@
 'use client';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useV2, v2, type Panel } from '@/lib/v2/store';
+import { Safe } from '../site/Safe';
 
 /** Three panels that can open over any page. Each of them arrives the first time somebody asks for it. */
 const PANELS = { find: lazy(() => import('./Palette')), paper: lazy(() => import('./Paper')), puzzles: lazy(() => import('./Puzzles')) } as const;
@@ -21,5 +22,5 @@ export function Host() {
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
   }, []);
-  return <>{seen.map((id) => { const P = PANELS[id]; return <Suspense key={id}><P open={panel === id} /></Suspense>; })}</>;
+  return <>{seen.map((id) => { const P = PANELS[id]; return <Safe key={id}><Suspense><P open={panel === id} /></Suspense></Safe>; })}</>;
 }

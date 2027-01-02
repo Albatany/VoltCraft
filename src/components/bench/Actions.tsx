@@ -5,7 +5,7 @@ import type { L10n } from '@/lib/i18n/types';
 import type { Figure } from '@/lib/curriculum/types';
 import { explode, placePart, placeSmd, repair, solder, stop, strip, toggleUsb, upload, useStep } from '@/lib/workbench/bench';
 import { session, useBench, useSession, useText } from '@/lib/workbench/state';
-import { showSheet } from '../shell/Sheet';
+import { hideSheet, showSheet } from '../shell/Sheet';
 import { Icon, type IconName } from '../ui/Icon';
 import { T } from '../ui/T';
 
@@ -69,14 +69,14 @@ export function FigureActions({ fig }: { fig: Figure }) {
   const usb = useBench(fig, (b) => b.usb);
   const acts: Act[] = [
     { id: 'strip', icon: 'strip', long: UI.aStrip, short: UI.mStrip, go: strip },
-    { id: 'smd', icon: 'smd', long: UI.aSmd, short: UI.mSmd, go: () => void placeSmd(), busy: busy === 'smd' && UI.bSmd },
+    { id: 'smd', icon: 'smd', long: UI.aSmd, short: UI.mSmd, go: () => { hideSheet(); void placeSmd(); }, busy: busy === 'smd' && UI.bSmd },
     { id: 'place', icon: 'place', long: UI.aPlace, short: UI.mPlace, go: () => placePart() },
-    { id: 'solder', icon: 'solder', long: UI.aSolder, short: UI.mSolder, go: () => void solder(), busy: busy === 'solder' && UI.bSolder },
+    { id: 'solder', icon: 'solder', long: UI.aSolder, short: UI.mSolder, go: () => { hideSheet(); void solder(); }, busy: busy === 'solder' && UI.bSolder },
     { id: 'usb', icon: 'usb', long: UI.aUsb, short: UI.mUsb, go: toggleUsb, on: usb },
     running && busy === null
       ? { id: 'upload', icon: 'stop', long: UI.aStop, short: UI.mStop, go: stop }
       : { id: 'upload', icon: 'upload', long: UI.aUpload, short: UI.mUpload, go: () => void upload(), busy: busy === 'compile' ? UI.bCompile : busy === 'upload' && UI.bUpload },
-    { id: 'explode', icon: 'explode', long: UI.aExplode, short: UI.mExplode, go: explode, on: exploded },
+    { id: 'explode', icon: 'explode', long: UI.aExplode, short: UI.mExplode, go: () => { hideSheet(); explode(); }, on: exploded },
     fault
       ? { id: 'break', icon: 'repair', long: UI.aRepair, short: UI.mRepair, go: () => void repair() }
       : { id: 'break', icon: 'break', long: UI.aBreak, short: UI.mBreak, go: () => toDeck('fault') },

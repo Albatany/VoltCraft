@@ -22,8 +22,11 @@ export function fan(box: HTMLElement | null, at: readonly (readonly number[] | u
   const rows = [...(box?.children ?? [])].flatMap((k, i) => { const p = at[i], tag = k.firstElementChild as HTMLElement | null; return p && tag ? [{ el: k as HTMLElement, tag, x: p[0], y: p[1] }] : []; }).sort((a, b) => a.y - b.y);
   if (!rows.length) return;
   const h = rows[0].tag.offsetHeight + 5, to = apart(rows.map((r) => r.y), h, h / 2 + 4, sp.h - h / 2 - 4);
+  // The zoom buttons stand at the top on a phone and at the bottom elsewhere. A name on their height stops in front of them.
+  const from = box!.getBoundingClientRect(), zoom = box!.closest('.stage')?.querySelector('.zoom')?.getBoundingClientRect();
   rows.forEach(({ el, tag, x, y }, i) => {
-    const left = Math.max(4, Math.min(x, sp.w - tag.offsetWidth - 22)), run = left + 16 - x, dy = to[i] - y;
+    const edge = zoom && to[i] + h / 2 > zoom.top - from.top && to[i] - h / 2 < zoom.bottom - from.top ? 22 + sp.w - (zoom.left - from.left) : 22;
+    const left = Math.max(4, Math.min(x, sp.w - tag.offsetWidth - edge)), run = left + 16 - x, dy = to[i] - y;
     put(el, left, to[i]);
     tag.style.setProperty('--len', `${run > 0 ? Math.hypot(run, dy).toFixed(1) : 0}px`);
     tag.style.setProperty('--lean', `${Math.atan2(dy, Math.max(1, run)).toFixed(3)}rad`);

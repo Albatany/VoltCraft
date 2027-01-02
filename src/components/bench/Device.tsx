@@ -47,9 +47,10 @@ function FigureDock({ fig }: { fig: Figure }) {
     { id: 'menu', icon: 'menu', label: UI.menu, go: () => door.menu?.() },
   ]} />;
 }
-/** Name of the device in the corner of a phone, which is also the way to the next one. */
+/** Name of the device in the corner of a phone, which is also the way to the next one. Of a long name the first half is enough there. */
 function Plate({ fig }: { fig: Figure }) {
-  return <button type="button" className="plate-name" onClick={() => session.set({ index: true })}><b>{metaOf(fig.id).no}</b> <T t={metaOf(fig.id).name} /></button>;
+  const { no, name } = metaOf(fig.id);
+  return <button type="button" className="plate-name" onClick={() => session.set({ index: true })}><b>{no}</b> <T t={{ id: name.id.split(' & ')[0], en: name.en.split(' & ')[0] }} /></button>;
 }
 /** One device on the bench, or the robot in its arena. */
 export default function Device({ fig }: { fig: Figure }) {

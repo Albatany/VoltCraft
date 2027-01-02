@@ -13,8 +13,8 @@
 .doc-toc { display: none; }
 .doc summary { list-style: none; cursor: pointer; } .doc summary::-webkit-details-marker { display: none; }
 
-/* Topics far below the screen are laid out when they come near it. The side padding leaves room for focus rings. */
-.doc .topic { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: start; margin: 62px -6px 0; padding: 0 6px 6px; content-visibility: auto; contain-intrinsic-size: auto 1100px; }
+/* The side padding leaves room for focus rings. Topics must not be drawn late (content-visibility): with guessed heights the contents, Back and scrolling up all miss their place. */
+.doc .topic { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; justify-items: start; margin: 62px -6px 0; padding: 0 6px 6px; }
 .doc .topic > h2 { font-size: var(--xxl); }
 .doc .topic > h3 { margin-top: 14px; font-size: var(--xl); }
 .doc .topic > :is(ol, ul, dl, div, table, form) { width: 100%; }
@@ -233,4 +233,6 @@ kbd { display: inline-grid; place-items: center; min-width: 26px; min-height: 26
 .key-table { table-layout: fixed; } .key-table th:first-child { width: 31%; } .key-table th:nth-child(2) { width: 25%; }
 .doc .no-keys { display: none; }
 @media (hover: none) and (pointer: coarse) { .doc .no-keys { display: block; } .doc .key-table tbody tr { display: flex; flex-direction: column; } .doc .key-table td:last-child { order: -1; } .doc .key-table tbody th { order: -2; } }
+/* A phone has no keys to press, and on a screen that narrow nobody could read them. */
+@media (max-width: 479px), (max-width: 767px) and (pointer: coarse) { .doc #try, .doc .stops li:has(> a[href="#try"]) { display: none; } }
 @media (max-width: 767px) { .key-table, .key-table th:first-child { width: 100%; } .keycaps { gap: 3px; padding: 7px; } .keycaps > div { gap: 3px; } .keycaps > div > * { min-height: 32px; border-radius: 5px; border-bottom-width: 3px; font-size: .625rem; padding: 0 1px; } }

@@ -94,13 +94,15 @@ function* build(def: BoardDef): Generator<void, BoardShape> {
     // On the two edges that face the reader first.
     const front = g.depth(L / 2, W) > g.depth(L / 2, 0), right = g.depth(L, W / 2) > g.depth(0, W / 2);
     const [oy, ox] = [front ? W : 0, right ? L : 0], [sy, sx] = [front ? 1 : -1, right ? 1 : -1];
+    // A board of 50 mm and up has letters of 2.7 mm. On a smaller one they shrink with it, or they would be bigger than its chips.
+    const u = Math.min(1, Math.max(L, W) / 50);
     const rule = (a: XY, b: XY, n: XY, text: string, turn: 0 | 1 | 2 | 3) => {
-      const q = (p: XY, k: number) => g.p(p[0] + n[0] * k, p[1] + n[1] * k, floor + 0.05);
+      const q = (p: XY, k: number) => g.p(p[0] + n[0] * k * u, p[1] + n[1] * k * u, floor + 0.05);
       g.line([q(a, 5), q(b, 5)], { stroke: 'dim', w: 1.5 });
       for (const p of [a, b]) g.line([q(p, 2), q(p, 6.6)], { stroke: 'dim', w: 1.5 });
       const down = turn === 0 ? 1 : turn === 1 ? -1 : turn === 2 ? -1 : 1;
-      const off = 5 + ((turn % 2 ? n[0] : n[1]) * down > 0 ? 3.4 : 1.2);
-      g.text((a[0] + b[0]) / 2 + n[0] * off, (a[1] + b[1]) / 2 + n[1] * off, floor + 0.05, text, 2.7, { fill: 'dim', turn, weight: 650 });
+      const off = (5 + ((turn % 2 ? n[0] : n[1]) * down > 0 ? 3.4 : 1.2)) * u;
+      g.text((a[0] + b[0]) / 2 + n[0] * off, (a[1] + b[1]) / 2 + n[1] * off, floor + 0.05, text, 2.7 * u, { fill: 'dim', turn, weight: 650 });
     };
     rule([0, oy], [L, oy], [0, sy], `${L} mm`, g.reads('x'));
     rule([ox, 0], [ox, W], [sx, 0], `${W} mm`, g.reads('y'));

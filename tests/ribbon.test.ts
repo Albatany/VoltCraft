@@ -4,9 +4,9 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The ribbon of the club stands right under the bench. On a phone the bench is exactly one screen, so the ribbon
- * waits below the edge. It jumps into view as soon as one of the things that can stand on the bench is shorter than
- * the others, or when a reload first goes back to where the visitor had scrolled and then to the top.
+ * The ribbon of the club and the foot of the page stand under the bench. A phone leaves the ribbon out, and its bench is
+ * exactly one screen, so the foot waits below the edge. It jumps into view as soon as one of the things that can stand on
+ * the bench is shorter than the others, or when a reload first goes back to where the visitor had scrolled.
  */
 const read = (p: string) => readFileSync(resolve(__dirname, '../src', p), 'utf8');
 
@@ -22,7 +22,8 @@ function onPhone(selector: string) {
 /** Pixels on a screen of this height, with the header and the bottom row of a phone. */
 const px = (rule: string | undefined, screen: number): number => (rule ? runInNewContext(rule.replace(/calc/g, '').replace(/max\(/g, 'Math.max(').replace(/100dvh/g, String(screen)).replace(/var\(--head\)/g, '54').replace(/var\(--dock\)/g, '66').replace(/px/g, '')) : 0);
 
-describe('the ribbon under the bench of a phone', () => {
+describe('what stands under the bench of a phone', () => {
+  it('is not the ribbon', () => { expect(onPhone('.ribbon').display).toBe('none'); });
   // Portrait, portrait with a small screen, and lying on its side.
   for (const screen of [844, 667, 454, 430, 390, 320]) it(`has the same place under everything on a screen of ${screen} pixels`, () => {
     const loading = px(onPhone('.loading')['min-height'], screen);

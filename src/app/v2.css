@@ -27,6 +27,8 @@
 .v2-spread > span { position: relative; width: 100%; container-type: size; } .v2-spread input { position: absolute; left: 50%; top: 50%; width: 100cqh; height: 44px; transform: translate(-50%, -50%) rotate(-90deg); touch-action: none; }
 .v2-layer { position: absolute; left: 72px; top: 12px; width: min(322px, calc(100% - 320px)); max-height: calc(100% - 24px); padding: 4px 14px 13px 16px; overflow: hidden auto; scrollbar-width: thin; animation: v2-in .22s var(--ease); }
 .v2-layer > header { display: flex; align-items: center; margin-right: -8px; } .v2-layer > header h3 { flex: 1; min-width: 0; margin-right: 8px; } .v2-layer > header .btn { flex: none; } .v2-step { display: none; } .v2-layer h3 { font-size: var(--md); } .v2-layer h4 { margin-top: 9px; font-size: var(--sm); }
+/* On a low screen the card reaches down to the owl. */
+.stage:has(.v2-layer) .albatany { visibility: hidden; }
 .v2-layer p { font-size: var(--sm); line-height: 1.45; } .v2-layer dl { margin-top: 9px; border-top: 1.4px solid var(--rule); } .v2-layer dl > div { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; font-size: var(--sm); } .v2-layer dt { color: var(--ink-2); } .v2-layer dd { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) {
@@ -36,7 +38,8 @@
 /* Between the slider and the tags there is no room for a card on a narrow stage, so it goes below and takes the corner of the owl. */
 @container (max-width: 700px) {
   .v2-layer { left: 10px; right: 10px; top: auto; bottom: 10px; z-index: 34; width: auto; max-height: 52%; } .v2-spread { height: min(44%, 270px); } .v2-step { display: inline-flex; }
-  .stage:has(.v2-layer) .albatany { visibility: hidden; }
+  /* It covers the names it was opened from, and its arrows lead from one layer to the next. */
+  .stage[data-exploded] .albatany, .stage:has(.v2-layer) .callouts { visibility: hidden; } .stage:has(.v2-layer) .v2-spread { bottom: calc(52% + 18px); height: auto; max-height: 270px; }
 }
 /* On a tablet the zoom buttons share that corner. On a phone they are at the top. */
 @media (min-width: 768px) { @container (max-width: 700px) { .stage:has(.v2-layer) .zoom { visibility: hidden; } } }
@@ -60,7 +63,7 @@
 .v2-slip > header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px 13px; } .v2-slip h3 { font-size: var(--lg); line-height: 1.25; } .v2-slip header p { margin-top: 3px; color: var(--ink-2); font-size: var(--sm); line-height: 1.45; text-wrap: pretty; }
 .v2-no { display: grid; place-items: center; width: 38px; height: 38px; border: 1.6px solid var(--act); border-radius: 50%; color: var(--act); font-weight: 800; font-variant-numeric: tabular-nums; }
 .v2-slip time { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); font-size: var(--sm); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.5; }
-.v2-slip dl { display: grid; align-content: start; gap: 8px; padding-left: 16px; border-left: 1.4px solid var(--rule); } .v2-slip dl > div { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 2px 10px; font-size: var(--sm); line-height: 1.45; } .v2-slip dt { color: var(--ink-2); } .v2-slip dd { font-weight: 650; }
+.v2-slip dl { display: grid; align-content: start; gap: 8px; padding-left: 16px; border-left: 1.4px solid var(--rule); } .v2-slip dl > div { position: relative; display: grid; grid-template-columns: 5.8em minmax(0, 1fr); gap: 2px 10px; font-size: var(--sm); line-height: 1.45; } .v2-slip dt { color: var(--ink-2); } .v2-slip dd { font-weight: 650; }
 .v2-slip dl > div + div { padding-bottom: 7px; } .v2-slip dl > div + div dd { display: flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; } .v2-slip [data-ok] dd { color: var(--ok); }
 .v2-slip dl i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--ok); transform-origin: 0 50%; transition: transform .2s linear; }
 .v2-slip ol, .v2-given { grid-column: 1 / -1; padding: 9px 14px 10px 32px; border-radius: 5px; background: var(--tint); font-size: var(--sm); line-height: 1.5; } .v2-slip li + li { margin-top: 3px; } .v2-slip li::marker { color: var(--act); font-weight: 800; } .v2-slip li { animation: v2-in .22s var(--ease); } .v2-given { padding-left: 14px; }
@@ -87,7 +90,8 @@
 @container slip (max-width: 760px) { .v2-slip { grid-template-columns: minmax(0, 1fr); } .v2-slip dl { padding: 8px 0 0; border: 0; border-top: 1.4px solid var(--rule); } }
 @media (max-width: 1279px) { .desk:has(> .v2-riddle) .stage.table { height: clamp(360px, 100dvh - 620px, 720px); } }
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) {
-  /* On a phone the slip is folded up in a corner of the table, and a tap opens it. */
+  /* On a phone the slip is folded up in a corner of the table, and a tap opens it. Open, it needs the corner of the owl as well. */
+  .desk:has(> .v2-riddle[data-open]) .albatany { visibility: hidden; } .v2-wide > header p { font-size: var(--sm); line-height: 1.45; }
   .wb[data-fig="sandbox"] .desk:has(> .v2-riddle) { position: relative; top: 0; } .desk:has(> .v2-riddle) .stage.table { height: calc(100dvh - var(--head) - var(--dock)); }
   .v2-riddle { position: absolute; left: 8px; top: 8px; z-index: 33; width: calc(100% - 74px); max-width: 420px; margin: 0; } .v2-riddle[data-open] { width: calc(100% - 16px); max-width: 520px; z-index: 40; }
   .v2-tab { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 5px 12px 6px 14px; border: 1.6px solid var(--ink); border-radius: var(--edge); background: var(--sheet); text-align: left; } .v2-tab > span { display: grid; min-width: 0; } .v2-tab small { color: var(--ink-2); font-size: var(--xs); font-weight: 600; font-variant-numeric: tabular-nums; } .v2-tab time { margin-left: 6px; color: var(--act); font-weight: 750; } .v2-tab b { overflow: hidden; font-size: var(--sm); line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
@@ -142,9 +146,11 @@
 .v2-stamp > g { opacity: 0; fill: currentColor; stroke: none; animation: v2-press .32s 1.15s var(--ease) forwards; transform-origin: 0 0; } .v2-rim { font-size: 7.6px; font-weight: 800; letter-spacing: .07em; } .v2-score { font-size: 25px; font-weight: 900; } .v2-parts { font-size: 7.5px; font-weight: 750; } @keyframes v2-press { from { opacity: 0; transform: scale(1.35); } to { opacity: 1; transform: none; } }
 .v2-side { display: grid; gap: 15px; min-width: 0; } .v2-side .field { display: grid; gap: 5px; } .v2-side .field small, .v2-note { color: var(--ink-2); font-size: var(--xs); line-height: 1.45; } .v2-side h3 { margin-bottom: 4px; font-size: var(--md); } .v2-note { font-size: var(--sm); } .v2-side .row { margin-top: 0; }
 .v2-parts-list { margin: 0; padding: 0; list-style: none; } .v2-parts-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 11px; min-height: 50px; border-top: 1.4px solid var(--rule); } .v2-parts-list li > i { display: grid; place-items: center; width: 28px; height: 28px; border: 1.6px solid var(--rule-2); border-radius: 50%; color: var(--ink-2); font-size: var(--xs); font-style: normal; font-weight: 750; font-variant-numeric: tabular-nums; } .v2-parts-list [data-on] > i { border-color: var(--ok); background: var(--ok-tint); color: var(--ok); }
-.v2-parts-list span { display: grid; min-width: 0; } .v2-parts-list b { font-size: var(--sm); line-height: 1.3; } .v2-parts-list small { overflow: hidden; color: var(--ink-2); font-size: var(--xs); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; } .v2-parts-list .btn { min-height: 34px; padding-inline: 12px; font-size: var(--sm); }
+.v2-parts-list li > span { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; } .v2-parts-list b { font-size: var(--sm); line-height: 1.3; } .v2-parts-list small { color: var(--ink-2); font-size: var(--xs); line-height: 1.35; } .v2-parts-list .btn { min-height: 34px; padding-inline: 12px; font-size: var(--sm); }
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 500px) {
-  .v2-find { max-width: none; width: calc(100% - 16px); max-height: calc(100dvh - 16px); margin-top: 8px; } .v2-ask { padding: 5px 6px 5px 14px; } .v2-q { font-size: 1.0625rem; } .v2-try { padding: 9px 14px 1px; } .v2-find li { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 10px; min-height: 56px; padding-inline: 5px 9px; } .v2-find li .thumb, .v2-pic { width: 46px; } .v2-foot { display: none; } .v2-find .v2-value { grid-template-columns: 116px minmax(0, 1fr); } .v2-value em { display: none; }
+  .v2-find { max-width: none; width: calc(100% - 16px); max-height: calc(100dvh - 16px); margin-top: 8px; } .v2-ask { gap: 8px; padding: 5px 6px 5px 14px; } .v2-q { font-size: 1.0625rem; } .v2-try { padding: 9px 14px 1px; } .v2-find li { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 10px; min-height: 56px; padding-inline: 5px 9px; } .v2-find li .thumb, .v2-pic { width: 46px; } .v2-foot { display: none; } .v2-find .v2-value { grid-template-columns: 116px minmax(0, 1fr); } .v2-value em { display: none; }
+  /* The picture already says what kind of thing it is, so the words get the room. */
+  .v2-find li:not(.v2-value) { grid-template-columns: 46px minmax(0, 1fr); } .v2-find li:not(.v2-value) em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .v2-find li small { white-space: normal; }
   .v2-paper .v2-body { grid-template-columns: minmax(0, 1fr); gap: 18px; } .v2-sheet { position: relative; } .v2-sheet[data-shape="tall"] { width: min(72%, 260px); } .v2-parts-list .btn { min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) { .v2-stamp > path { animation: none; stroke-dashoffset: 0; } .v2-stamp > g { animation: none; opacity: 1; } }

@@ -289,6 +289,8 @@ export async function open(id: FigureId) {
     kick();
   } catch {
     toast(UI.loadFailed, { bad: true });
+    // Back to the table, which is always there, instead of waiting for something that will not come.
+    if (mine === shift) void open('sandbox');
   }
 }
 

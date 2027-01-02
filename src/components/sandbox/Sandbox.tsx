@@ -16,6 +16,7 @@ import { Strip } from '../bench/Strip';
 import { Telemetry } from '../bench/Telemetry';
 import { Dock, type Item } from '../shell/Dock';
 import { flipSheet, hideSheet, Sheet, useSheet } from '../shell/Sheet';
+import { Safe } from '../site/Safe';
 import { Icon } from '../ui/Icon';
 import { Aim, Board } from './Board';
 import { Catalogue, Pulled } from './Catalogue';
@@ -78,12 +79,12 @@ export default function Sandbox() {
     running && busy === null
       ? { id: 'upload', icon: 'stop', long: UI.aStop, short: UI.mStop, go: stop }
       : { id: 'upload', icon: py ? 'play' : 'upload', long: py ? UI.runPy : UI.aUpload, short: py ? UI.runPy : UI.mUpload, go: start, busy: busy === 'compile' ? checks : busy === 'upload' && UI.bUpload },
-    { id: 'explode', icon: 'explode', long: BOX.inside, short: BOX.inside, go: () => { hideSheet(); explode(); }, on: exploded },
+    { id: 'explode', icon: 'explode', long: BOX.inside, short: UI.mExplode, go: () => { hideSheet(); explode(); }, on: exploded },
     { id: 'solder', icon: 'solder', long: UI.aSolder, short: UI.mSolder, go: () => { hideSheet(); void solder(); }, busy: busy === 'solder' && UI.bSolder },
     fault
       ? { id: 'break', icon: 'repair', long: UI.aRepair, short: UI.mRepair, go: () => void repair() }
       : { id: 'break', icon: 'break', long: UI.aBreak, short: UI.mBreak, go: () => { hideSheet(); toDeck('fault'); } },
-    { id: 'strip', icon: 'trash', long: BOX.clearAll, short: BOX.clearAll, go: () => { hideSheet(); clear(); } },
+    { id: 'strip', icon: 'trash', long: BOX.clearAll, short: BOX.clearShort, go: () => { hideSheet(); clear(); } },
   ];
   const main: Item = busy === 'compile' || busy === 'upload' ? { id: 'go', icon: 'upload', label: busy === 'compile' ? checks : UI.bUpload, go: () => {}, main: true, busy: true }
     : fault ? { id: 'go', icon: 'repair', label: UI.dRepair, go: () => void repair(), main: true }
@@ -125,7 +126,7 @@ export default function Sandbox() {
       </div>
       <Suspense><Panels /></Suspense>
       <Dock items={items} />
-      {asked && <Suspense><Gallery open={gallery} onClose={() => session.set({ projects: false })} /></Suspense>}
+      {asked && <Safe><Suspense><Gallery open={gallery} onClose={() => session.set({ projects: false })} /></Suspense></Safe>}
       <Pulled />
     </>
   );
