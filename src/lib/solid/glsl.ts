@@ -12,17 +12,20 @@ vec3 aim(vec3 n) { n.xy = whirl(n.xy); return vec3(n.x, -n.y, n.z); }
 `;
 export const FACE_VS = `${HEAD}
 layout(location=0) in vec3 at; layout(location=1) in vec4 nor; layout(location=2) in vec2 uv; layout(location=3) in uvec2 kind; layout(location=4) in float bias;
-uniform float flatZ; uniform vec2 sun;
 out vec3 N; out vec2 q; out vec2 plan; flat out ivec3 what;
 void main() {
   N = aim(nor.xyz); q = uv; plan = at.xy; what = ivec3(kind.x, kind.y & 255u, kind.y >> 8);
-  vec3 p = put(at);
-  if (flatZ > -900.) { p.x += sun.x * (p.z - flatZ); p.y -= sun.y * (p.z - flatZ); p.z = flatZ; } else p += eye * bias;
-  gl_Position = cam * vec4(p, 1.);
+  gl_Position = cam * vec4(put(at) + eye * bias, 1.);
 }`;
+/** Everything again, flat on the floor in one colour. */
+export const CAST_VS = `${HEAD}
+layout(location=0) in vec3 at; uniform float flatZ; uniform vec2 sun;
+void main() { vec3 p = put(at); float up = p.z - flatZ; gl_Position = cam * vec4(p.x + sun.x * up, p.y - sun.y * up, flatZ, 1.); }`;
+export const CAST_FS = `#version 300 es
+precision highp float; uniform vec4 shadow; out vec4 o; void main() { o = shadow; }`;
 export const FACE_FS = `${HEAD}
 in vec3 N; in vec2 q; in vec2 plan; flat in ivec3 what;
-uniform sampler2D pal; uniform float flatZ, fade; uniform vec4 shadow, tint; uniform ivec4 metal;
+uniform sampler2D pal; uniform float fade; uniform vec4 tint; uniform ivec4 metal;
 out vec4 o;
 vec3 pick(int i) { return texelFetch(pal, ivec2(i, 0), 0).rgb; }
 /** Bands of light and dark, as in a photo studio. */
@@ -73,7 +76,6 @@ vec3 inked(vec3 n) {
   return c;
 }
 void main() {
-  if (flatZ > -900.) { o = shadow; return; }
   if (fade < 1. && fract(dot(floor(gl_FragCoord.xy), vec2(.5, .5))) > .25) discard;
   vec3 n = normalize(N);
   vec3 c = real == 1 ? lit(n) : inked(n);
@@ -83,7 +85,9 @@ export const EDGE_VS = `${HEAD}
 layout(location=0) in vec2 c; layout(location=1) in vec3 A; layout(location=2) in vec3 B; layout(location=3) in vec4 n1; layout(location=4) in vec4 n2;
 layout(location=5) in uvec2 ink; layout(location=6) in uvec4 how; layout(location=7) in float bias;
 uniform sampler2D pal; uniform vec4 mark; uniform float fade;
-flat out vec4 col;
+/** Canvas pixels per CSS pixel when the stroke has to smooth its own sides, or 0 when the graphics chip does it. */
+uniform float fine;
+flat out vec4 col; out float side; flat out float rim;
 void main() {
   vec3 p = aim(n1.xyz), r = aim(n2.xyz);
   bool near = dot(p, eye) > .004, far = dot(r, eye) > .004;
@@ -95,6 +99,7 @@ void main() {
   }
   bool body = (f & 8u) != 0u;
   if (real == 1 && !always && !(outline && mark.a > 0.)) show = false;
+  side = 0.; rim = 9.;
   if (!show) { gl_Position = vec4(2., 2., 2., 1.); col = vec4(0.); return; }
   if (outline && mark.a > 0.) w = max(w, 1.5) * (1. + .9 * mark.a);
   vec3 up = eye * bias;
@@ -107,7 +112,9 @@ void main() {
   a -= dir * (over + width * .22); b += dir * (over + width * .22);
   float amp = 2.1 * K * min(1., len / 110.), t = c.x, P = 3.14159;
   float off = amp * (rnd(seed, 1.) * sin(P * t) + rnd(seed, 2.) * .8 * sin(2. * P * t) + rnd(seed, 3.) * .5 * sin(3. * P * t));
-  vec2 s = mix(a, b, t) + no * (off + c.y * width * .5);
+  float reach = width * .5;
+  if (fine > 0.) { rim = reach * fine; reach += .75 / fine; side = c.y * reach * fine; }
+  vec2 s = mix(a, b, t) + no * (off + c.y * reach);
   gl_Position = vec4(s / (view * .5), mix(a4.z, b4.z, t), 1.);
   vec3 q = texelFetch(pal, ivec2(int(paint), 0), 0).rgb;
   if (outline && mark.a > 0.) q = mix(q, mark.rgb, min(1., mark.a + .4));
@@ -115,14 +122,14 @@ void main() {
   col = vec4(q, fade);
 }`;
 export const EDGE_FS = `#version 300 es
-precision highp float; flat in vec4 col; out vec4 o;
-void main() { if (col.a < 1. && fract(dot(floor(gl_FragCoord.xy), vec2(.5, .5))) > .25) discard; o = vec4(col.rgb, 1.); }`;
+precision highp float; flat in vec4 col; in float side; flat in float rim; out vec4 o;
+void main() { if (col.a < 1. && fract(dot(floor(gl_FragCoord.xy), vec2(.5, .5))) > .25) discard; o = vec4(col.rgb, clamp(rim - abs(side) + .5, 0., 1.)); }`;
 export const TEXT_VS = `${HEAD}
 layout(location=0) in vec3 at; layout(location=1) in vec4 s; uniform sampler2D pal; uniform vec2 sheet; uniform vec4 tint; out vec2 uv; flat out vec3 col;
 void main() { uv = s.xy / sheet; col = mix(texelFetch(pal, ivec2(int(s.z), 0), 0).rgb, tint.rgb, tint.a * .8); gl_Position = cam * vec4(put(at) + eye * (s.w + .02), 1.); }`;
 export const TEXT_FS = `#version 300 es
 precision highp float; in vec2 uv; flat in vec3 col; uniform sampler2D atlas; uniform float fade; out vec4 o;
-void main() { float a = texture(atlas, uv).a * fade; if (a < .02) discard; o = vec4(col, a); }`;
+void main() { float a = texture(atlas, uv).r * fade; if (a < .02) discard; o = vec4(col, a); }`;
 export const FLOOR_VS = `${HEAD}
 layout(location=0) in vec2 at; uniform float z; out vec2 q; void main() { q = at; gl_Position = cam * vec4(at.x, -at.y, z, 1.); }`;
 export const FLOOR_FS = `${HEAD}

@@ -43,6 +43,7 @@ export class BenchScene extends Tabletop {
     this.space.hands = { grab: (t) => this.grab(t), hold: (t) => this.hold(t), drag: (t) => this.drag(t), drop: (t) => this.drop(t), tap: (t) => this.tapped(t), hover: (t) => this.hover(t) };
     this.off = [ws, session, live, box, booms].map((s) => s.sub(() => this.space.wake()));
     this.home(0);
+    this.prepare();
   }
   destroy() { this.off.forEach((f) => f()); super.destroy(); }
   protected read(): Scene {

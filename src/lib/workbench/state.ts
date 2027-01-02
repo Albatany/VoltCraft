@@ -182,7 +182,7 @@ export const toast = (text: L10n, o: { undo?: () => void; bad?: boolean } = {}) 
 
 // Persistence ---------------------------------------------------------------
 /** A browser that blocks storage refuses even to hand it over. The site then works as usual and keeps nothing. */
-const shelf = (): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> => { try { return localStorage; } catch { return { getItem: () => null, setItem() { throw new Error('blocked'); }, removeItem() {} }; } };
+export const shelf = (): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> => { try { return localStorage; } catch { return { getItem: () => null, setItem() { throw new Error('blocked'); }, removeItem() {} }; } };
 /** What was chosen on this device goes over whatever is opened. */
 const here = (w: Workspace): Workspace => ({ ...w, ...choices(shelf()) });
 export function prefer(c: Choices) { choose(shelf(), c); ws.set(c); }

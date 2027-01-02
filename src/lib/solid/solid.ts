@@ -35,6 +35,11 @@ export function ears(p: readonly XY[]): [number, number, number][] {
   if (area < 0) idx.reverse();
   const out: [number, number, number][] = [];
   const turn = (a: XY, b: XY, c: XY) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  // Most outlines are boxes and discs. Without a dent, every corner is an ear of a fan around the last one.
+  const at = (i: number) => p[idx[i]], last = at(n - 1);
+  let fan = n > 3;
+  for (let i = 0; i < n && fan; i++) fan = turn(at((i + n - 1) % n), at(i), at((i + 1) % n)) > 1e-9 && (i > n - 3 || turn(last, at(i), at(i + 1)) > 1e-9);
+  if (fan) { for (let i = 0; i < n - 3; i++) out.push([idx[n - 1], idx[i], idx[i + 1]]); out.push([idx[n - 3], idx[n - 2], idx[n - 1]]); return out; }
   while (idx.length > 3) {
     const m = idx.length;
     let cut = -1;
@@ -117,7 +122,7 @@ export class Solid implements Pen {
   tip(x: number, y: number, z: number, draw: () => void) { this.frame([x, y, z], [1, 0, 0, 0, 0, 1, 0, -1, 0], draw); }
   /** A new surface starts, so its artwork may lie close to it again. `from` leaves room for artwork of another mesh below it. */
   fresh(from = 0.01) { this.hair = from; }
-  private rn([x, y, z]: V3): V3 { const { m } = this; return [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z]; }
+  private rn(p: V3): V3 { const { m } = this, x = p[0], y = p[1], z = p[2]; return [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z]; }
   private mv(p: V3): V3 { const q = this.rn(p); return [q[0] + this.at[0], q[1] + this.at[1], q[2] + this.at[2]]; }
   private stack() { return (this.hair = Math.min(0.32, this.hair + 0.0016)); }
 
@@ -144,14 +149,15 @@ export class Solid implements Pen {
   hatch() { /* walls are hatched while they are painted */ }
 
   private corner(p: V3, n: V3, u: number, v: number, paint: number, kind: number, hatch: number, bias: number) {
-    const w = this.face;
+    // Every shape passes through here tens of thousands of times, so nothing is made that is thrown away again.
+    const w = this.face, { m, at } = this, x = p[0], y = p[1], z = p[2], a = n[0], c = n[1], d = n[2];
     w.room(FACE);
-    const q = this.mv(p), m = this.rn(n), i = w.n;
-    w.f[i] = q[0]; w.f[i + 1] = q[1]; w.f[i + 2] = q[2];
-    w.b[i * 4 + 12] = i8(m[0]); w.b[i * 4 + 13] = i8(m[1]); w.b[i * 4 + 14] = i8(m[2]); w.b[i * 4 + 15] = 0;
-    w.f[i + 4] = u; w.f[i + 5] = v;
-    w.h[i * 2 + 12] = paint; w.h[i * 2 + 13] = kind | (Math.min(255, Math.round(hatch * 4)) << 8);
-    w.f[i + 7] = bias;
+    const { f, b, h } = w, i = w.n, k = i * 4;
+    f[i] = m[0] * x + m[1] * y + m[2] * z + at[0]; f[i + 1] = m[3] * x + m[4] * y + m[5] * z + at[1]; f[i + 2] = m[6] * x + m[7] * y + m[8] * z + at[2];
+    b[k + 12] = i8(m[0] * a + m[1] * c + m[2] * d); b[k + 13] = i8(m[3] * a + m[4] * c + m[5] * d); b[k + 14] = i8(m[6] * a + m[7] * c + m[8] * d); b[k + 15] = 0;
+    f[i + 4] = u; f[i + 5] = v;
+    h[i * 2 + 12] = paint; h[i * 2 + 13] = kind | (Math.min(255, Math.round(hatch * 4)) << 8);
+    f[i + 7] = bias;
     w.n += FACE;
   }
   private tri(a: V3, b: V3, c: V3, n: V3, paint: number, kind: number, bias = 0) {
@@ -255,14 +261,17 @@ export class Solid implements Pen {
     const big = Math.max(...rings.map((r) => r[1]));
     const n = big < 0.8 ? 10 : big < 3.2 ? 16 : 24;
     const m = toneId(mat, 't'), ink = paintId('ink'), soft = toneId(mat, 'e');
+    // Round the axis in half steps, and two more, because the skin looks past the seam.
+    const C = new Float64Array(2 * n + 4), S = new Float64Array(2 * n + 4);
+    for (let k = 0; k < C.length; k++) { const t = (k / 2 / n) * TAU; C[k] = Math.cos(t); S[k] = Math.sin(t); }
     const pt = (s: number, r: number, i: number): V3 => {
-      const a = (i / n) * TAU, c = Math.cos(a) * r, d = Math.sin(a) * r;
+      const c = C[2 * i] * r, d = S[2 * i] * r;
       return along === 'z' ? [o[0] + c, o[1] + d, o[2] + s] : along === 'x' ? [o[0] + s, o[1] + c, o[2] + d] : [o[0] + d, o[1] + s, o[2] + c];
     };
     /** Normal of the skin between two rings. */
     const skin = (j: number, i: number): V3 => {
-      const [a, b] = [rings[j], rings[j + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = (i / n) * TAU;
-      const r = (b[0] - a[0]) / l, s = -(b[1] - a[1]) / l, c = Math.cos(t) * r, d = Math.sin(t) * r;
+      const a = rings[j], b = rings[j + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const r = (b[0] - a[0]) / l, s = -(b[1] - a[1]) / l, c = C[2 * i] * r, d = S[2 * i] * r;
       return along === 'z' ? [c, d, s] : along === 'x' ? [s, c, d] : [d, s, c];
     };
     const ax: V3 = along === 'z' ? UP : along === 'x' ? [1, 0, 0] : [0, 1, 0];

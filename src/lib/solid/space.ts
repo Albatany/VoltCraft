@@ -1,7 +1,7 @@
 import { calm as calmly } from '../calm';
-import { noteFrame, tierNow, type Tier } from './quality';
+import { noteFrame, rate, stage, tierNow, type Tier } from './quality';
 import type { Box3, Mesh, V3 } from './solid';
-import { lens, onPlane, project, sight, View, type Body, type Cam, type Dot, type Look, type Paper, type Ray, type Rgb } from './view';
+import { lens, onPlane, project, sight, View, type Body, type Cam, type Dot, type Frame, type Look, type Paper, type Ray, type Rgb } from './view';
 
 export interface Touch {
   /** CSS pixels from the top left of the stage. */
@@ -39,6 +39,8 @@ interface Options {
 const quarter = Math.PI / 2;
 /** Almost level with the table, in radians. */
 const LEVEL = 0.07;
+/** Milliseconds within which the next picture belongs to the same movement. */
+const SOON = 130;
 export const ISO = { yaw: -Math.PI / 4, pitch: Math.asin(1 / Math.sqrt(3)) };
 export { calmly };
 const hexRgb = (s: string): Rgb => { const h = s.trim().replace('#', ''); const f = h.length === 3 ? [...h].map((c) => c + c).join('') : h; const n = parseInt(f, 16) || 0; return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
@@ -46,9 +48,17 @@ const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] 
 /** Shortest way round from one angle to another. */
 const around = (a: number, b: number) => { const d = (b - a) % (Math.PI * 2); return d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d; };
 
+const list = <T>(a: readonly T[] | undefined, b: readonly T[] | undefined, same: (x: T, y: T) => boolean = Object.is) => a === b || (!!a && !!b && a.length === b.length && a.every((x, i) => same(x, b[i])));
+/** Two pictures show the same thing, however sharp. Most of them do, because a running circuit asks for one thirty times a second. */
+export function alike(a: Frame, b: Frame): boolean {
+  return a.w === b.w && a.h === b.h && a.shadows === b.shadows && a.plain === b.plain && a.floor === b.floor && a.paper === b.paper
+    && a.cam.yaw === b.cam.yaw && a.cam.pitch === b.cam.pitch && a.cam.zoom === b.cam.zoom && list(a.cam.at, b.cam.at) && a.look.theme === b.look.theme && a.look.pcb === b.look.pcb && a.look.k === b.look.k && a.look.real === b.look.real
+    && list(a.bodies, b.bodies, (p, q) => p.mesh === q.mesh && p.x === q.x && p.y === q.y && p.z === q.z && p.turn === q.turn && p.mark === q.mark && p.ghost === q.ghost && p.shade === q.shade && list(p.tint, q.tint) && list(p.screens, q.screens, (s, t) => s.id === t.id && s.rev === t.rev))
+    && list(a.dots, b.dots, (p, q) => p.x === q.x && p.y === q.y && p.z === q.z && p.r === q.r && p.a === q.a && p.kind === q.kind && p.min === q.min && list(p.rgb, q.rgb));
+}
 const papers = new Map<string, Paper>();
 /** Colours of the page, so the table belongs to it. */
-function paper(real: boolean): Paper {
+export function paper(real: boolean): Paper {
   const root = document.documentElement, key = `${root.dataset.theme}${real}`;
   let p = papers.get(key);
   if (!p) {
@@ -76,7 +86,6 @@ export class Space {
   h = 1;
   private view: View;
   private raf = 0;
-  private stale = true;
   private from: { a: Cam; b: Cam; t0: number; ms: number } | null = null;
   /** The camera is where `fit` put it, so it may follow when the stage changes size. */
   private free = false;
@@ -86,10 +95,19 @@ export class Space {
   private spin = { yaw: 0, pitch: 0 };
   private moving = false;
   private pull = 0;
+  /** When the last picture was drawn, and when a hand last moved the table. */
   private last = 0;
-  /** What the last picture was drawn for: a hand or a glide, or a table that runs by itself. */
+  private felt = 0;
+  /** A hand moved the table in the last picture. */
   private steered = false;
-  private looped = false;
+  /** What the canvas shows, until something happens to it that the scene does not know of. */
+  private shown: Frame | null = null;
+  private rest: ReturnType<typeof setTimeout> | undefined;
+  /** It is time to ask the graphics chip how fast it is. */
+  private due = false;
+  /** When the table was last turned, and when something on it last looked different. */
+  private turned = 0;
+  private changed = 0;
   private pins = new Map<HTMLElement, () => V3 | null>();
   private off: (() => void)[] = [];
   private seen = true;
@@ -105,18 +123,20 @@ export class Space {
     const eye = new IntersectionObserver(([e]) => { this.seen = e.isIntersecting; if (this.seen) this.wake(); });
     eye.observe(el);
     const lost = (e: Event) => { e.preventDefault(); this.view.lost = true; };
-    const back = () => { this.view.restore(); this.wake(); };
+    const back = () => { this.view.restore(); this.shown = null; this.wake(); };
     canvas.addEventListener('webglcontextlost', lost);
     canvas.addEventListener('webglcontextrestored', back);
     this.off.push(() => size.disconnect(), () => eye.disconnect(), () => { canvas.removeEventListener('webglcontextlost', lost); canvas.removeEventListener('webglcontextrestored', back); });
-    if (!o.still) this.listen();
+    let ask: ReturnType<typeof setTimeout> | undefined;
+    if (!o.still) { this.listen(); if (stage()) ask = setTimeout(() => { this.due = true; this.wake(); }, 1200); }
+    this.off.push(() => { clearTimeout(ask); clearTimeout(this.rest); });
     this.resize();
   }
   /** Somebody has moved the camera since the last fit. */
   get moved() { return this.free; }
   /** Lends the pointer to something else, which keeps whatever it does not answer itself. Returns the way to give it back. */
   lend(h: Hands): () => void { const was = this.hands; this.hands = { ...was, ...h }; return () => { this.hands = was; this.canvas.style.cursor = ''; }; }
-  setFont(font: string) { this.view.setFont(font); this.wake(); }
+  setFont(font: string) { this.view.setFont(font); this.shown = null; this.wake(); }
   destroy() { cancelAnimationFrame(this.raf); this.raf = -1; this.off.forEach((f) => f()); this.view.free(); }
 
   private resize() {
@@ -127,7 +147,7 @@ export class Space {
     this.wake();
   }
   /** Asks for a new picture. */
-  wake() { this.stale = true; if (!this.raf) this.raf = requestAnimationFrame(this.frame); }
+  wake() { if (!this.raf) this.raf = requestAnimationFrame(this.frame); }
 
   // Camera ------------------------------------------------------------------
   /** Camera that shows a whole box inside the free part of the stage. */
@@ -234,7 +254,9 @@ export class Space {
   pin(el: HTMLElement, at: () => V3 | null) { this.pins.set(el, at); this.wake(); return () => void this.pins.delete(el); }
 
   // Pointers ----------------------------------------------------------------
-  private touch(e: PointerEvent): Touch { const r = this.canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return { x, y, ray: this.ray(x, y), type: e.pointerType, shift: e.shiftKey }; }
+  /** Top left of the picture in the window. Not that of the canvas, which may be stretched at the moment. */
+  get corner(): [x: number, y: number] { const { el } = this, r = el.getBoundingClientRect(); return [r.left + el.clientLeft, r.top + el.clientTop]; }
+  private touch(e: PointerEvent): Touch { const [left, top] = this.corner, x = e.clientX - left, y = e.clientY - top; return { x, y, ray: this.ray(x, y), type: e.pointerType, shift: e.shiftKey }; }
   private listen() {
     const c = this.canvas;
     let start: { x: number; y: number; id: number; t: number } | null = null;
@@ -283,8 +305,8 @@ export class Space {
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
       p.x = e.clientX; p.y = e.clientY;
       if (mode === 'pinch') {
-        const n = two(), r = c.getBoundingClientRect();
-        this.by(n.d / pinch.d, n.x - r.left, n.y - r.top, 0);
+        const n = two(), [left, top] = this.corner;
+        this.by(n.d / pinch.d, n.x - left, n.y - top, 0);
         this.pan(n.x - pinch.x, n.y - pinch.y);
         pinch = n;
       } else if (mode === 'hand') this.hands.drag?.(this.touch(e));
@@ -298,16 +320,16 @@ export class Space {
         // A quick flick keeps turning for a moment, but never so far that the visitor loses the front.
         const ease = (v: number, d: number) => Math.max(-13, Math.min(13, v * 0.6 + d * 0.4));
         this.spin = { yaw: ease(this.spin.yaw, dx), pitch: ease(this.spin.pitch, dy) };
-        this.last = performance.now();
+        this.felt = performance.now();
       }
     };
-    const up = (e: PointerEvent) => { if (mode === 'orbit' && performance.now() - this.last > 60) this.spin = { yaw: 0, pitch: 0 }; end(e, false); };
+    const up = (e: PointerEvent) => { if (mode === 'orbit' && performance.now() - this.felt > 60) this.spin = { yaw: 0, pitch: 0 }; end(e, false); };
     const lost = (e: PointerEvent) => end(e, true);
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      const r = c.getBoundingClientRect();
-      this.by(Math.exp(-e.deltaY * 0.008), e.clientX - r.left, e.clientY - r.top, 0);
+      const [left, top] = this.corner;
+      this.by(Math.exp(-e.deltaY * 0.008), e.clientX - left, e.clientY - top, 0);
     };
     const menu = (e: Event) => e.preventDefault();
     const leave = (e: PointerEvent) => { if (e.pointerType === 'mouse' && !e.buttons) this.hands.hover?.(null); };
@@ -324,38 +346,56 @@ export class Space {
     if (this.raf < 0) return;
     this.raf = 0;
     if (!this.seen || document.hidden || !this.w) return;
-    const tier = tierNow();
+    if (!this.view.ready) { this.wake(); return; }
+    const tier = tierNow(), glides = !this.moving && Math.abs(this.spin.yaw) + Math.abs(this.spin.pitch) > 0.15;
     // Nobody is steering, so a blinking light may take its time on a slow device.
-    if (tier.pace && this.looped && !this.moving && !this.from && now - this.last < tier.pace) { this.raf = requestAnimationFrame(this.frame); return; }
-    let more = this.o.before?.(now) === true;
+    if (now - this.last < tier.pace && !this.moving && !this.from && !glides) { this.raf = requestAnimationFrame(this.frame); return; }
+    let more = this.o.before?.(now) === true, turns = this.moving;
     if (this.from) {
+      turns = true;
       const { a, b, t0, ms } = this.from, t = Math.min(1, (now - t0) / ms), e = 1 - (1 - t) ** 3, f = (p: number, q: number, k = e) => p + (q - p) * k;
       // While it zooms, the picture slides in step with the scale, so the point it zooms towards stands still.
       const zoom = a.zoom * (b.zoom / a.zoom) ** e, s = Math.abs(1 / a.zoom - 1 / b.zoom) > 1e-6 ? (1 / a.zoom - 1 / zoom) / (1 / a.zoom - 1 / b.zoom) : e;
       this.cam = { yaw: f(a.yaw, b.yaw), pitch: f(a.pitch, b.pitch), zoom, at: [f(a.at[0], b.at[0], s), f(a.at[1], b.at[1], s), f(a.at[2], b.at[2], s)] };
       if (t >= 1) this.from = null; else more = true;
-    } else if (!this.moving && Math.abs(this.spin.yaw) + Math.abs(this.spin.pitch) > 0.15) {
-      const s = this.spin;
-      this.orbit(s.yaw, s.pitch, true);
-      this.spin = { yaw: s.yaw * 0.92, pitch: s.pitch * 0.82 };
-      more = true;
+    } else if (glides) {
+      // With fewer pictures it turns as far in the same time.
+      const s = this.spin, n = Math.max(1, Math.min(6, (now - this.last) / 16.7)), a = 0.92 ** n, b = 0.82 ** n;
+      this.orbit((s.yaw * (1 - a)) / 0.08, (s.pitch * (1 - b)) / 0.18, true);
+      this.spin = { yaw: s.yaw * a, pitch: s.pitch * b };
+      more = turns = true;
     }
-    const lively = more || this.moving, steered = this.moving || this.from !== null;
-    if (steered && this.steered && now - this.last < 1500) noteFrame(now - this.last);
+    const lively = more || this.moving;
+    if (this.moving && this.steered && now - this.last < 1500) noteFrame(now - this.last);
+    // Fewer pixels while the table turns, and all of them again at rest. Changes that follow each other closely belong to something that runs.
+    const still = !lively && now - this.changed > SOON, dense = devicePixelRatio || 1, full = Math.min(dense, tier.rest);
     this.last = now;
-    this.steered = steered;
-    this.looped = lively;
-    this.stale = false;
-    // Fewer pixels while things move, and all of them again at rest.
-    this.paint(steered ? tier.move : lively ? Math.max(tier.move, tier.rest * 0.75) : tier.rest, tier);
-    if (lively) { this.stale = true; this.raf = requestAnimationFrame(this.frame); } else if (this.stale) this.raf = requestAnimationFrame(this.frame);
+    if (turns) this.turned = now;
+    this.steered = this.moving;
+    // Where a pixel is as large as a point there is not much to give away. And on a dense screen nobody can tell smooth strokes from smooth edges.
+    this.paint(now, full, Math.min(full, Math.max(0.7, full * (turns ? tier.turn : still ? 1 : tier.run))), tier.smooth >= (still ? 1 : !turns && full < 2 ? 2 : 3) && full < 2.5, tier);
+    clearTimeout(this.rest);
+    if (!still) this.rest = setTimeout(() => this.wake(), SOON + 20);
+    // Nobody sees the same picture being drawn again. It waits for a quiet moment, and for a table that is worth measuring.
+    if (this.due && !lively && now - this.turned > 600 && !this.view.lost && this.bodies.reduce((n, b) => n + b.mesh.faces, 0) > 3000) { this.measure(Math.min(dense, 2)); }
+    // One at most: whatever happened above may already have asked for the next picture, and two for every one soon choke the chip.
+    if (lively) this.wake();
   };
-  private paint(fine: number, { shadows, plain }: Tier) {
-    const look = this.o.look(), dpr = Math.min(devicePixelRatio || 1, fine);
-    const f = { cam: this.cam, look, paper: paper(look.real), bodies: this.bodies, dots: this.dots, floor: this.floor, w: this.w, h: this.h, dpr, shadows, plain };
-    this.view.draw(f);
-    const g = this.loupe;
-    if (g) this.view.draw({ ...f, cam: { ...this.cam, zoom: g.zoom, at: g.at }, shadows: false, part: [g.x - g.size / 2, g.y - g.size / 2, g.size, g.size] });
+  private measure(dpr: number) {
+    this.due = false;
+    rate(this.view.cost({ ...this.scene(), full: dpr, dpr, smooth: true, shadows: true, plain: 0 }));
+    this.shown = null;
+    this.wake();
+  }
+  private scene() { const look = this.o.look(); return { cam: this.cam, look, paper: paper(look.real), bodies: this.bodies, dots: this.dots, floor: this.floor, w: this.w, h: this.h }; }
+  private paint(now: number, full: number, dpr: number, smooth: boolean, { shadows, plain }: Tier) {
+    const f: Frame = { ...this.scene(), full, dpr, smooth, shadows, plain }, g = this.loupe, was = this.shown, same = was !== null && alike(f, was);
+    if (!same) this.changed = now;
+    // What is on show already stays, unless it can be sharper now.
+    if (!same || was.full !== full || was.dpr < dpr || (smooth && !was.smooth)) {
+      this.view.show(f, g ? { ...f, cam: { ...this.cam, zoom: g.zoom, at: g.at }, shadows: false, part: [g.x - g.size / 2, g.y - g.size / 2, g.size, g.size] } : undefined);
+      this.shown = g ? null : f;
+    }
     for (const [el, at] of this.pins) {
       const p = at();
       if (!p) { el.style.visibility = 'hidden'; continue; }
@@ -366,11 +406,14 @@ export class Space {
     this.after.forEach((f) => f(this));
   }
   forget(m: Mesh) { this.view.forget(m); }
+  has(m: Mesh) { return this.view.has(m); }
+  load(m: Mesh) { this.view.keep(m); }
   /** What is on the stage as a picture of another size, twice as fine, for the lab sheet. */
   picture(w: number, h: number): string {
-    const look = this.o.look(), s = Math.min(w / this.w, h / this.h);
-    this.view.draw({ cam: { ...this.cam, zoom: this.cam.zoom * s }, look, paper: paper(look.real), bodies: this.bodies, dots: this.dots, floor: this.floor, w, h, dpr: 2, shadows: true, plain: 0 });
+    const s = Math.min(w / this.w, h / this.h);
+    this.view.show({ ...this.scene(), cam: { ...this.cam, zoom: this.cam.zoom * s }, w, h, full: 2, dpr: 2, smooth: true, shadows: true, plain: 0 });
     const url = this.canvas.toDataURL('image/png');
+    this.shown = null;
     this.wake();
     return url;
   }

@@ -48,7 +48,7 @@ export const UI = {
   look: L('Gaya 3D', '3D style'),
   quality: L('Kualitas gambar', 'Picture quality'),
   qualities: { auto: L('Otomatis', 'Automatic'), high: L('Tinggi', 'High'), light: L('Ringan', 'Light') },
-  qualityHint: L('Otomatis akan turun sendiri kalau perangkatmu mulai berat', 'Automatic steps down by itself when your device struggles'),
+  qualityHint: L('Otomatis menyesuaikan gambarnya dengan kekuatan perangkatmu', 'Automatic adjusts the drawing to how strong your device is'),
   lookInk: L('Goresan tangan', 'Hand drawn'),
   lookReal: L('Realistis', 'Realistic'),
   back: L('Kembali', 'Back'),

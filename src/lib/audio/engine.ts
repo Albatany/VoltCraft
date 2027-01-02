@@ -16,8 +16,10 @@ let timer: ReturnType<typeof setInterval> | null = null;
 /** Browsers keep a page quiet until somebody clicks, taps or types. Asking earlier only earns a warning in the console. */
 let touched = false;
 const allowed = () => navigator.userActivation?.hasBeenActive ?? touched;
+/** Starting the sound takes a slow phone a moment, so the page answers the first touch before that. */
+let due = false;
 function wake(): AudioContext | null {
-  if (typeof window === 'undefined' || !('AudioContext' in window) || !allowed()) return null;
+  if (typeof window === 'undefined' || !('AudioContext' in window) || !allowed() || !due) return null;
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: 'interactive' });
     out = ctx.createDynamicsCompressor();
@@ -190,20 +192,31 @@ function compose() {
 /** A mouse counts as soon as it is pressed and a finger once it is lifted, and not every browser agrees on the event. */
 const TOUCHES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
 let waiting: (() => void)[] | null = null;
-/** Runs `f` with the first touch, before the page itself hears of that touch. */
+/** Runs `f` right after the first tap, or the first touch that has to be heard. */
 function whenTouched(f: () => void) {
-  if (allowed()) { f(); return; }
+  if (allowed() && (due || lofi)) { due = true; f(); return; }
   if (waiting) { waiting.push(f); return; }
   waiting = [f];
+  let down: PointerEvent | null = null;
   const go = (e: Event) => {
-    touched ||= e.type !== 'pointerdown' || (e as PointerEvent).pointerType === 'mouse';
+    const p = e as PointerEvent;
+    touched ||= e.type !== 'pointerdown' || p.pointerType === 'mouse';
+    if (e.type === 'pointerdown') down = p;
+    else if (e.type === 'keydown' || (e.type === 'pointerup' && down && Math.hypot(p.clientX - down.clientX, p.clientY - down.clientY) < 9)) down = null;
     if (!allowed()) return;
-    for (const t of TOUCHES) removeEventListener(t, go, true);
-    const todo = waiting ?? [];
-    waiting = null;
-    for (const x of todo) x();
-    if (missed && performance.now() - missed.at < 600) play(missed.name);
-    missed = null;
+    // Short enough for Safari, which counts a timer of up to a second as part of the touch that set it.
+    setTimeout(() => {
+      const now = missed && performance.now() - missed.at < 600 ? missed.name : null;
+      // It holds the page up for a moment, which shows when a hand is only turning the table.
+      if (!waiting || (down && !now && !lofi)) return;
+      for (const t of TOUCHES) removeEventListener(t, go, true);
+      const todo = waiting;
+      waiting = null;
+      due = true;
+      for (const x of todo) x();
+      if (now) play(now);
+      missed = null;
+    }, 100);
   };
   for (const t of TOUCHES) addEventListener(t, go, { capture: true, passive: true });
 }

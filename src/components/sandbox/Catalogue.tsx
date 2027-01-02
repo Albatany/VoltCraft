@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { BOX } from '@/lib/i18n/box';
 import { autoBoard, autoPlace, take, useBox } from '@/lib/sandbox/session';
 import { useStore } from '@/lib/store';
-import { hideSheet } from '../shell/Sheet';
+import { hideThen } from '../shell/Sheet';
 import { T } from '../ui/T';
 import { pull, usePull } from './scene';
 import { nameOf, plainOf, Shelf } from './Shelf';
@@ -12,7 +12,7 @@ import { Thumb } from './Thumb';
 /** One tap puts it on the table, pulling it out puts it where you like. */
 export const Card = memo(function Card({ id, brief }: { id: string; brief?: boolean }) {
   const held = useBox((b) => (b.tool?.id === 'place' && !b.tool.part ? b.tool.kind : b.tool?.id === 'wire' ? 'wire' : b.tool?.id === 'board' && !b.tool.n ? 'slab' : '') === id);
-  const hands = usePull(id, () => { if (id === 'slab') autoBoard(30); else if (id === 'wire') take('wire'); else autoPlace(id); hideSheet('parts'); });
+  const hands = usePull(id, () => hideThen('parts', () => { if (id === 'slab') autoBoard(30); else if (id === 'wire') take('wire'); else autoPlace(id); }));
   return <button type="button" className="good" aria-pressed={held} {...hands}><Thumb id={id} /><b><T t={nameOf(id)} /></b>{!brief && <span><T t={plainOf(id)} /></span>}</button>;
 });
 /** The part under the finger until it reaches the table, where the real one takes over. */

@@ -49,6 +49,8 @@ export class PosedTable extends Tabletop {
   private fresh: string[] = [];
   private booms: { id: string; t: number }[] = [];
   private live = false;
+  /** Steps the circuit still needs to settle. They are spread over the next pictures, so a new scene never stops the page. */
+  private owed = 0;
   private lamp = true;
   private aimed = '';
   private started = false;
@@ -71,14 +73,15 @@ export class PosedTable extends Tabletop {
   }
   /** Point of the table under the tip of the drawn hand. */
   private hand(): V3 | null {
-    const h = this.el.closest('.demo-scene')?.querySelector('.hand')?.getBoundingClientRect(), b = this.canvas.getBoundingClientRect();
-    return h ? this.space.onTable(h.left - b.left, h.top - b.top, 8.5) : null;
+    const h = this.el.closest('.demo-scene')?.querySelector('.hand')?.getBoundingClientRect(), [left, top] = this.space.corner;
+    return h ? this.space.onTable(h.left - left, h.top - top, 8.5) : null;
   }
   protected stir(now: number): boolean {
     const { pose: p } = this;
-    if (!this.live) return false;
+    if (this.owed > 0) { this.owed -= 2; this.drive(2); }
+    if (!this.live) return this.owed > 0;
     if (p.blink !== undefined) { const on = now % 1000 < 500; if (on !== this.lamp) { this.lamp = on; this.drive(3); } }
-    return p.usb === true || p.pull !== undefined;
+    return p.usb === true || p.pull !== undefined || this.owed > 0;
   }
   /** Gives the circuit what the sketch would, and lets it settle. */
   private drive(steps: number) {
@@ -100,7 +103,8 @@ export class PosedTable extends Tabletop {
       this.rig.usb = p.usb === true;
       this.rig.pressed = new Set(p.pressed);
       for (const id of burnt) this.rig.of(id).burnt = 'current';
-      this.drive(p.usb ? 14 : 0);
+      this.owed = p.usb && !still ? 12 : 0;
+      this.drive(p.usb ? 14 - this.owed : 0);
     }
     this.camera(this.started && !still ? undefined : 0);
     this.started = true;

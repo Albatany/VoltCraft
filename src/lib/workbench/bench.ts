@@ -14,6 +14,7 @@ import { Host, type Frame } from '../runtime/host';
 import type { Wiring } from '../runtime/machine';
 import { IDLE, SCREEN, type Hw } from '../runtime/hw';
 import type { ArenaSave, BenchSave, LabValue } from '../storage/workspace';
+import { flat } from './drawing';
 import { append, garble, NO_PLOT, plot } from './serial';
 import { benchOf, codeOf, complete, done, hand, labOf, langNow, live, MINE, nextStep, onReplace, patchBench, serial, session, sketchId, smd, source, speaksPython, toast, unsoldered, useSession, useWs, withSketch, ws, type Step } from './state';
 
@@ -282,7 +283,7 @@ export async function open(id: FigureId) {
   if (id === 'sandbox') { session.set({ figure: null }); return; }
   try {
     const f = await loadFigure(id);
-    if (id !== 'arena') await warmScene(f.board);
+    if (id !== 'arena' && flat.get().on) await warmScene(f.board);
     if (mine !== shift) return;
     temps = {}; turn = {}; prior = {};
     session.set({ figure: f });

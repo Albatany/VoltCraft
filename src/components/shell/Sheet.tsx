@@ -22,6 +22,8 @@ export function showSheet(id: string) {
   if (r.top > innerHeight * 0.72 || r.bottom < 60) d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }
 export function hideSheet(id: string | null = sheets.get().open) { const d = id && el(id); if (d && d.matches(':popover-open')) d.hidePopover(); }
+/** Puts the panel away first and does the rest once that is on screen, because on a slow phone both together feel like a tap that was missed. */
+export function hideThen(id: string, f: () => void) { hideSheet(id); requestAnimationFrame(() => setTimeout(f)); }
 export const flipSheet = (id: string) => { if (sheets.get().open === id) hideSheet(id); else showSheet(id); };
 
 /** Handle and title of a panel. Pulling it down puts the panel away. */

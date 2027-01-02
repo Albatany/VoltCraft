@@ -19,7 +19,7 @@ export const FAQ = {
         },
         {
           id: 'slow', q: L('Gambarnya tersendat di perangkatku, bagaimana?', 'The picture stutters on my device, what can I do?'),
-          a: L('Situs ini mengukur sendiri seberapa cepat mejanya tergambar, lalu mengurangi ketajaman, bayangan, dan arsirannya sampai lancar lagi. Kalau masih berat, buka {menu}, masuk ke Setelan, lalu pilih Ringan pada bagian Kualitas gambar.', 'The site measures how fast the table is drawn and cuts back on sharpness, shadows and hatching until it runs smoothly again. If it still feels heavy, open the {menu}, go to Settings and choose Light under Picture quality.'),
+          a: L('Situs ini mengukur dulu kekuatan perangkatmu, lalu gambarnya menyesuaikan. Di perangkat yang lemah, meja akan terlihat lebih lembut selama diputar dan tajam lagi begitu kamu lepas. Kalau masih berat, buka {menu}, masuk ke Setelan, lalu pilih Ringan pada bagian Kualitas gambar.', 'The site checks how strong your device is and adjusts the drawing to it. On a weak device the table looks softer while you turn it and sharp again once you let go. If it still feels heavy, open the {menu}, go to Settings and choose Light under Picture quality.'),
         },
         {
           id: 'zero', q: L('Aku belum pernah belajar elektronika, mulai dari mana?', 'I have never studied electronics, so where do I start?'),

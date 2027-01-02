@@ -4,11 +4,12 @@ import { metaOf } from '@/lib/curriculum/meta';
 import type { Figure } from '@/lib/curriculum/types';
 import { UI } from '@/lib/i18n/ui';
 import { fill } from '@/lib/i18n/types';
+import { warmScene } from '@/lib/render/scene';
 import { scorchMarks } from '@/lib/render/scorch';
 import type { FigureScene } from '@/lib/solid/figure';
-import { store, useStore } from '@/lib/store';
+import { useStore } from '@/lib/store';
 import { faultOf } from '@/lib/workbench/bench';
-import { drawing } from '@/lib/workbench/drawing';
+import { drawing, flat } from '@/lib/workbench/drawing';
 import { layersOf } from '@/lib/v2/layers';
 import { benchOf, live, session, useBench, useLive, useSession, useText, useWs, ws } from '@/lib/workbench/state';
 import { IronShape } from '../sandbox/pieces';
@@ -20,8 +21,6 @@ import { turnKeys, Views } from './Views';
 const Flat = lazy(() => import('./Stage'));
 /** Solder by hand, the slider of the layers and the way from code to pin come after the board itself. */
 const StageV2 = lazy(() => import('../v2/Stage'));
-/** Set once a device turns out to have no 3D, so every stage falls back to the drawing on paper. */
-export const flat = store<{ on: boolean }>({ on: false });
 
 /** Live values on stalks above their parts, stacked so they never overlap. */
 function Flags({ sc, fig, placed }: { sc: FigureScene; fig: Figure; placed: readonly string[] }) {
@@ -124,7 +123,7 @@ function Stage3({ fig, children }: { fig: Figure; children?: React.ReactNode }) 
       setSc(mine);
       drawing.current = () => ({ pic: (w, h) => mine!.space.picture(w, h), reads: live.get().sim.read, count: `${benchOf(ws.get(), fig).placed.length}/${Object.keys(fig.board.parts).length}` });
       void document.fonts.ready.then(() => mine?.space.setFont(font));
-    }).catch(() => { if (!gone) flat.set({ on: true }); });
+    }).catch(async () => { await warmScene(fig.board); if (!gone) flat.set({ on: true }); });
     return () => { gone = true; mine?.destroy(); setSc(null); drawing.current = null; };
   }, [fig]);
   const home = () => sc?.home();

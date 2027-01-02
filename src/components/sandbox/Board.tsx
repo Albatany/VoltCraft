@@ -68,10 +68,12 @@ function Tags({ sc }: { sc: BenchScene }) {
     if (held) el.current!.hidden = !at.length;
     // Every name takes the lowest row with room for it, and a line leads down to its leg.
     const ends: number[] = [], floor = Math.min(...at.map((a) => a.p[1])) - 27;
-    for (const { i, p: [x, y] } of at) {
+    // All widths first, because asking for one after something moved makes the browser lay out the page again.
+    const wide = at.map(({ i }) => (kids[i] as HTMLElement | undefined)?.offsetWidth ?? 0);
+    for (const [n, { i, p: [x, y] }] of at.entries()) {
       const t = kids[i] as HTMLElement | undefined;
       if (!t) continue;
-      const w = t.offsetWidth, free = ends.findIndex((end) => x - w / 2 > end + 2), row = free < 0 ? ends.length : free, top = floor - row * 20;
+      const w = wide[n], free = ends.findIndex((end) => x - w / 2 > end + 2), row = free < 0 ? ends.length : free, top = floor - row * 20;
       ends[row] = x + w / 2;
       t.style.visibility = x < 0 || x > sp.w || y < 0 || y > sp.h ? 'hidden' : '';
       t.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${top.toFixed(1)}px)`;

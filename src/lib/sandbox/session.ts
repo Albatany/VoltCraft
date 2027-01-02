@@ -637,7 +637,7 @@ function frame(now: number) {
   const warm = [...rig.state.values()].some((s) => s.temp > AMBIENT + 0.5 || s.rpm);
   // A few steps after the power goes, nothing moves any more and the solver can rest.
   idle = rig.usb || warm || b.meter ? 0 : idle + 1;
-  if (idle > 8) { hold('buzzer', 0); hold('meter', 0); return; }
+  if (idle > 8) { hold('buzzer', 0); hold('meter', 0); cancelAnimationFrame(raf); raf = 0; return; }
   rig.step(Math.min(100, ms));
   const gone = rig.events.splice(0).flatMap((e) => { const p = rig.parts.find((q) => q.id === e.part); return p ? [{ p, why: e.why }] : []; });
   if (gone.length) {
@@ -679,14 +679,15 @@ function sounds(b: Box) {
   const m = b.meter === 'beep' ? rig.measure('beep', b.red, b.black) : null;
   hold('meter', m?.state === 'ok' && m.value < 30 ? 2000 : 0);
 }
+/** The clock goes on from now. It stands still while nothing on the table is alive. */
+function tickOn() { if (raf) return; at = performance.now(); raf = requestAnimationFrame(frame); }
 /** Starts the bench clock. Returns the clean-up. */
 export function mount() {
-  at = performance.now();
   idle = 0;
   rig.budget = 8;
-  const wake = ws.sub(() => { idle = 0; });
-  const poke = box.sub(() => { if (idle > 8) idle = 8; });
+  const wake = ws.sub(() => { idle = 0; tickOn(); });
+  const poke = box.sub(() => { if (idle > 8) { idle = 8; tickOn(); } });
   const off = onReplace(() => { past.length = 0; rig.mend(); box.set(START); });
-  raf = requestAnimationFrame(frame);
-  return () => { cancelAnimationFrame(raf); wake(); poke(); off(); shift++; hold('buzzer', 0); hold('meter', 0); box.set({ ...START, past: past.length }); };
+  tickOn();
+  return () => { cancelAnimationFrame(raf); raf = 0; wake(); poke(); off(); shift++; hold('buzzer', 0); hold('meter', 0); box.set({ ...START, past: past.length }); };
 }

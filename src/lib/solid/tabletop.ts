@@ -1,7 +1,7 @@
 import { BOARDS, CHIP } from '../chips';
 import { LED, type LedColor } from '../physics/ratings';
 import { boardId, DEEP, HIGH, holes, isTerm, label, net, railHoles, slabOf, split, spot, wide, type Hole, type Slab } from '../sandbox/board';
-import { KIND } from '../sandbox/catalog';
+import { defaults, KIND } from '../sandbox/catalog';
 import type { Circuit } from '../sandbox/circuit';
 import { drawBoard, drawPose, lifted, poseKey, shapeKey, type Lamp, type Pose } from '../sandbox/shapes';
 import { EXTRA } from '../sandbox/extra';
@@ -11,7 +11,7 @@ import type { SandboxPart } from '../storage/workspace';
 import { dropGlass, screensOf } from './glass';
 import { along, drawLead, lead, type Lead } from './leads';
 import { Solid, type Box3, type Mesh, type V3 } from './solid';
-import { calmly, Space, type Pad } from './space';
+import { calmly, paper, Space, type Pad } from './space';
 import { ease, heat, rgbOf } from './tint';
 import type { Body, Dot, Look, Rgb, Screen } from './view';
 
@@ -58,15 +58,22 @@ const bright = (amps: number) => (amps < 2e-4 ? 0 : Math.round(Math.min(1, (amps
 const hue = (n: number): Rgb => [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 /** Where the mesh of a board stands so that it turns around its own middle. */
 const seatOfBoard = (s: Slab): Partial<Body> => { const [cx, cy] = [wide(s.cols) / 2, DEEP / 2], a = (s.turn * Math.PI) / 2, [c, d] = [Math.round(Math.cos(a)), Math.round(Math.sin(a))]; return { x: s.x + cx - (cx * c - cy * d), y: s.y + cy - (cx * d + cy * c), turn: a }; };
-type Add = (mesh: Mesh, slot: Slot, o?: Partial<Body>) => void;
+type Add = (mesh: Mesh | null, slot: Slot, o?: Partial<Body>) => void;
+/** Shapes that have been built, for the bench and every table of the guide alike. */
+const SLABS = new Map<string, Mesh>(), SHAPES = new Map<string, Mesh>(), POSES = new Map<string, Mesh>();
+/** Milliseconds of one picture that may go into shapes it has not shown before. The others follow in the next pictures, so a full table never stops the page. */
+const BUILD = 8;
 
 /** The table in 3D, drawn from whatever `read` says and moving with the circuit. */
 export abstract class Tabletop {
   readonly space: Space;
   protected slots: Slot[] = [];
-  private boards = new Map<string, Mesh>();
-  private shapes = new Map<string, Mesh>();
-  private poses = new Map<string, Mesh>();
+  /** When this picture has had its share of new shapes, how many there were, and whether one is still missing because of it. */
+  private until = 0;
+  private news = 0;
+  private waits = false;
+  /** One new shape always fits, or a slow phone would never get any further. */
+  private get room() { return this.news === 0 || performance.now() < this.until; }
   private wires = new Map<string, { key: string; mesh: Mesh; lead: Lead }>();
   private places = new WeakMap<SandboxPart, { boards: readonly Slab[]; at: Place | null }>();
   private born = new Map<string, number>();
@@ -107,12 +114,18 @@ export abstract class Tabletop {
   }
 
   // Meshes ---------------------------------------------------------------------
-  private mesh(store: Map<string, Mesh>, key: string, most: number, draw: (g: Solid) => void): Mesh {
+  private mesh(store: Map<string, Mesh>, key: string, most: number, draw: (g: Solid) => void): Mesh | null {
     let m = store.get(key);
-    if (!m) { const g = new Solid(1); draw(g); m = g.mesh(); store.set(key, m); if (store.size > most) { const [k, old] = store.entries().next().value!; store.delete(k); this.space.forget(old); } }
+    if (!m && !this.room) { this.waits = true; return null; }
+    if (!m) { this.news++; const g = new Solid(1); draw(g); m = g.mesh(); store.set(key, m); if (store.size > most) { const [k, old] = store.entries().next().value!; store.delete(k); this.space.forget(old); } }
     return m;
   }
-  private boardMesh(cols: number) { return this.mesh(this.boards, String(cols), 8, (g) => drawBoard(g, cols)); }
+  private boardMesh(cols: number) { return this.mesh(SLABS, String(cols), 8, (g) => drawBoard(g, cols)); }
+  /** Builds what nearly everybody puts down first while nobody is doing anything, so their first tap does not have to wait for it. */
+  protected prepare() {
+    const uno = placeOf({ kind: 'uno', v: defaults(KIND.uno), at: [], on: [0, 0, 0] }, []), soon = (f: () => void) => (window.requestIdleCallback ?? ((g: () => void) => setTimeout(g, 2000)))(() => { this.until = Infinity; f(); });
+    soon(() => { this.boardMesh(30); if (uno) soon(() => this.mesh(SHAPES, shapeKey('uno', defaults(KIND.uno), uno.seat), 160, uno.shape.draw)); });
+  }
   private leadOf(w: SandboxPart, b: Scene['bench']): { mesh: Mesh; lead: Lead } | null {
     const [a, c] = w.at.map((h) => gripOf(h, b));
     if (!a || !c) return null;
@@ -175,9 +188,10 @@ export abstract class Tabletop {
   // One frame ------------------------------------------------------------------
   private step(now: number): boolean {
     let busy = this.stir(now);
+    this.until = performance.now() + BUILD; this.news = 0; this.waits = false;
     const scene = this.read(), { bench: b, rig, sel, open, thermal, fresh = [] } = scene, still = calmly(), dark = document.documentElement.dataset.theme === 'dark';
     const bodies: Body[] = [], slots: Slot[] = [], dots: Dot[] = [];
-    const add: Add = (mesh, slot, o = {}) => { bodies.push({ mesh, x: 0, y: 0, z: 0, turn: 0, ...o }); slots.push(slot); };
+    const add: Add = (mesh, slot, o = {}) => { if (!mesh) return; if (!this.space.has(mesh)) { if (!this.room) { this.waits = true; return; } this.news++; this.space.load(mesh); } bodies.push({ mesh, x: 0, y: 0, z: 0, turn: 0, ...o }); slots.push(slot); };
 
     // Things that were not there a moment ago fall into place.
     const ids = this.ids(b);
@@ -202,6 +216,7 @@ export abstract class Tabletop {
       const mark = sel === p.id ? 1 : scene.over === p.id ? 0.35 : undefined;
       const tint = thermal ? heat(st?.temp ?? 25) : st?.burnt ? (p.kind === 'res' && rig.usb ? EMBER : [...HOT, 0.78] as const) : undefined;
       if (p.kind === 'wire') {
+        if (!this.wires.has(p.id) && !this.room) { this.waits = true; continue; }
         const l = this.leadOf(p, b);
         if (!l) continue;
         add(l.mesh, { wire: p }, { z, mark, tint, ghost: open });
@@ -217,9 +232,9 @@ export abstract class Tabletop {
       const [x, y, h] = [at.x, at.y, at.z + z], o = { x, y, z: h, turn: at.angle, mark, tint, ghost: open && !p.on };
       const pose: Pose = { angle: st?.angle ?? (p.kind === 'servo' ? 90 : 0), rpm: st?.rpm ?? 0, on: st?.on ?? false, down: rig.pressed.has(p.id), step: p.kind === 'stepper' ? rig.hw.step.pos : 0 };
       const screens = at.shape.glass && screensOf(p.id, at.shape.glass, this.shown(rig, p));
-      add(this.mesh(this.shapes, shapeKey(p.kind, p.v, at.seat), 160, at.shape.draw), { part: p }, { ...o, screens: screens as readonly Screen[] | undefined });
+      add(this.mesh(SHAPES, shapeKey(p.kind, p.v, at.seat), 160, at.shape.draw), { part: p }, { ...o, screens: screens as readonly Screen[] | undefined });
       const k = poseKey(p.kind, p.v, pose);
-      if (k !== null) add(this.mesh(this.poses, `${p.kind}|${at.seat.table}|${at.seat.span.toFixed(1)}|${k}`, 90, (g) => drawPose(g, p.kind, p.v, at.seat, pose)), { part: p }, { ...o, z: h + lifted(p.kind, at.seat) });
+      if (k !== null) add(this.mesh(POSES, `${p.kind}|${at.seat.table}|${at.seat.span.toFixed(1)}|${k}`, 90, (g) => drawPose(g, p.kind, p.v, at.seat, pose)), { part: p }, { ...o, z: h + lifted(p.kind, at.seat) });
       if (!thermal) at.shape.lamps?.forEach((l, i) => { const g = this.lampLevel(rig, p, l, i); if (g && g.a > 0.02) { const [a, c, d] = outward({ ...at, z: h }, l.at); dots.push({ x: a, y: c, z: d, r: l.r * (p.kind === 'neo' ? 1.7 : 2.9), min: p.kind === 'neo' ? 3 : l.r < 1.7 ? 4 : 15, rgb: !dark && Math.min(...g.rgb) > 0.7 ? WARM : g.rgb, a: g.a, kind: 'glow' }); } });
       if (st?.burnt) { const [a, c, d] = outward({ ...at, z: h }, middleOf(at)); const r = faceOf(at); dots.push({ x: a, y: c, z: d, r, min: Math.min(13, r * 2.6), rgb: HOT, a: 1, kind: 'face' }); }
     }
@@ -238,13 +253,13 @@ export abstract class Tabletop {
     this.space.bodies = bodies;
     this.space.dots = dots;
     this.space.loupe = scene.loupe ?? null;
-    return busy;
+    return busy || this.waits;
   }
   /** Runs when the table holds more or less than a moment ago. */
   protected grown(box: Box3) { this.space.reframe(box, { pad: this.pad(), most: 12 }); }
   /** Rings on what is joined, on the probes and on the next tap. */
   private marks({ bench: b, lit, aim, probes = [], pull, seat }: Scene, dots: Dot[]) {
-    const act = rgbOf(getComputedStyle(document.documentElement).getPropertyValue('--act').trim()), ring = (at: V3, r: number, a: number, min = 4) => dots.push({ x: at[0], y: at[1], z: at[2] + 0.2, r, min, rgb: act, a, kind: 'ring' });
+    const act = paper(false).mark, ring = (at: V3, r: number, a: number, min = 4) => dots.push({ x: at[0], y: at[1], z: at[2] + 0.2, r, min, rgb: act, a, kind: 'ring' });
     const from = pull?.from ?? lit;
     if (from) {
       const n = net(from);
@@ -271,7 +286,7 @@ export abstract class Tabletop {
       const { part: p } = ghost, at = placeOf(p, b.boards);
       if (!at) return false;
       const { busy, ...q } = this.near({ x: at.x, y: at.y, z: at.z + 3 + (p.on && over(at.x, at.y, b.boards, 4) ? HIGH : 0), turn: at.angle }, now, still);
-      add(this.mesh(this.shapes, shapeKey(p.kind, p.v, at.seat), 160, at.shape.draw), null, { ...q, ...look });
+      add(this.mesh(SHAPES, shapeKey(p.kind, p.v, at.seat), 160, at.shape.draw), null, { ...q, ...look });
       return busy;
     }
     this.held = null;
