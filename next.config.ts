@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Only the release workflow sets this, to pack the site into a container.
+  output: process.env.STANDALONE ? 'standalone' : undefined,
   turbopack: { root: import.meta.dirname },
   // 90 is for the portrait, which should look like the original.
   images: { qualities: [75, 90] },

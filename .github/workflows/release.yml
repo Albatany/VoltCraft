@@ -1,0 +1,52 @@
+# Setiap tag seperti v1.0.0 yang dikirim ke GitHub menghasilkan dua hal:
+#   Packages   situsnya dalam bentuk container, ghcr.io/albatany/voltcraft
+#   Releases   halaman rilis, dengan pesan tag sebagai catatannya
+name: Rilis
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  rilis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Membangun situs
+        env:
+          STANDALONE: 1
+        run: |
+          npm ci
+          npm run build
+          cp -r public .next/standalone/
+          cp -r .next/static .next/standalone/.next/
+      - name: Menerbitkan paket
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/albatany/voltcraft
+        run: |
+          docker build --tag "$IMAGE:${GITHUB_REF_NAME#v}" --tag "$IMAGE:latest" --file - .next/standalone <<'END'
+          FROM node:24-slim
+          ENV HOSTNAME=0.0.0.0
+          WORKDIR /app
+          COPY --chown=node . .
+          USER node
+          EXPOSE 3000
+          CMD ["node", "server.js"]
+          END
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push --all-tags "$IMAGE"
+      - name: Menerbitkan rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "Robotics: VoltCraft $GITHUB_REF_NAME" --notes-from-tag
